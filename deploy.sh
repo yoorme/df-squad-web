@@ -76,7 +76,7 @@ else
 # PostgreSQL 数据库
 POSTGRES_USER=squad
 POSTGRES_PASSWORD=${GENERATED_DB_PASSWORD}
-POSTGRES_DB=squad_signup
+POSTGRES_DB=mmr
 
 # NextAuth 密钥（已随机生成；轮换会使所有用户重新登录）
 AUTH_SECRET=${GENERATED_AUTH_SECRET}
