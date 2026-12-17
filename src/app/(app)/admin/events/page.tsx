@@ -10,9 +10,25 @@ import { BackLink } from "@/components/ui/BackLink";
 import { formatDateTime } from "@/lib/constants";
 import { fetcher } from "@/lib/fetcher";
 import { apiFetch, apiJson } from "@/lib/client-api";
-import { TagEditor } from "@/components/events/TagEditor";
-import { AssignView } from "@/components/events/AssignView";
+import dynamic from "next/dynamic";
 import type { EventSummary, EventManagePatch } from "@/types";
+
+// 仅在展开「分配区 / 编辑区」时才渲染的重组件（含 @dnd-kit 拖拽库）：
+// 改为按需加载，管理页首屏不再携带这些 chunk
+const TagEditor = dynamic(
+  () => import("@/components/events/TagEditor").then((m) => m.TagEditor),
+  {
+    ssr: false,
+    loading: () => <div className="md-skeleton" style={{ height: 36, width: 180 }} aria-hidden />,
+  },
+);
+const AssignView = dynamic(
+  () => import("@/components/events/AssignView").then((m) => m.AssignView),
+  {
+    ssr: false,
+    loading: () => <div className="md-skeleton" style={{ height: 200 }} aria-hidden />,
+  },
+);
 
 // 管理页的赛事条目与列表 API 返回结构一致
 type EventItem = EventSummary;
@@ -87,7 +103,7 @@ export default function AdminEventsPage() {
             修改赛事标签、赛制与分队性质 · 标签可长按或右键编辑/删除
           </p>
         </div>
-        <Link href="/admin/events/new" className="win-btn win-btn-primary" transitionTypes={["nav-forward"]}>
+        <Link href="/admin/events/new" className="md-btn md-btn-filled" transitionTypes={["nav-forward"]}>
           创建赛事
         </Link>
       </div>
@@ -97,7 +113,7 @@ export default function AdminEventsPage() {
       ) : error && !data ? (
         <ErrorState message={error.message || "加载失败"} onRetry={() => mutate()} />
       ) : events.length === 0 ? (
-        <div className="win-card" style={{ overflow: "hidden" }}>
+        <div className="md-card" style={{ overflow: "hidden" }}>
           <Empty text="暂无赛事" />
         </div>
       ) : (
@@ -212,44 +228,44 @@ function EventEditCard({
     ev.squads.some((s) => squadNatures[s.id] !== s.nature.id);
 
   return (
-    <div className="win-card" style={{ padding: 16 }}>
+    <div className="md-card" style={{ padding: 16 }}>
       {/* 头部 */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
         <div style={{ flex: 1, minWidth: 200 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
-            <span className="win-chip" style={{ fontSize: 11 }}>{ev.nature.name}</span>
+            <span className="md-chip" style={{ fontSize: 11 }}>{ev.nature.name}</span>
             {(ev.name || ev.customName) && (
-              <span className="win-chip" style={{ fontSize: 11 }}>{ev.name?.name ?? ev.customName}</span>
+              <span className="md-chip" style={{ fontSize: 11 }}>{ev.name?.name ?? ev.customName}</span>
             )}
             {ev.map && (
-              <span className="win-chip" style={{ fontSize: 11 }}>{ev.map.name}</span>
+              <span className="md-chip" style={{ fontSize: 11 }}>{ev.map.name}</span>
             )}
             {ev.opponent && (
-              <span className="win-chip" style={{ fontSize: 11 }}>对手：{ev.opponent}</span>
+              <span className="md-chip" style={{ fontSize: 11 }}>对手：{ev.opponent}</span>
             )}
             {ev.format && (
-              <span className="win-chip" style={{ fontSize: 11, background: "var(--win-bg-selected)", color: "var(--win-accent)", borderColor: "var(--win-accent)" }}>
+              <span className="md-chip" style={{ fontSize: 11, background: "var(--md-sys-color-secondary-container)", color: "var(--md-sys-color-primary)", borderColor: "var(--md-sys-color-primary)" }}>
                 {ev.format}
               </span>
             )}
-            <span className="win-chip" style={{ fontSize: 11, background: isArchived ? "var(--win-bg-pressed)" : "transparent", color: isArchived ? "var(--win-text-tertiary)" : "var(--win-success)" }}>
+            <span className="md-chip" style={{ fontSize: 11, background: isArchived ? "var(--md-sys-state-layer-pressed)" : "transparent", color: isArchived ? "var(--md-sys-color-on-surface-muted)" : "var(--md-sys-color-success)" }}>
               {isArchived ? "已结束" : "进行中"}
             </span>
           </div>
           <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>{ev.title}</h3>
-          <div style={{ fontSize: 12, color: "var(--win-text-secondary)" }}>{formatDateTime(ev.eventTime)}</div>
+          <div style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-variant)" }}>{formatDateTime(ev.eventTime)}</div>
         </div>
         <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-          <button className="win-btn" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }} onClick={onToggleEdit}>
+          <button className="md-btn" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }} onClick={onToggleEdit}>
             {editing ? "收起" : "编辑"}
           </button>
-          <button className="win-btn" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }} onClick={onToggleAssign}>
+          <button className="md-btn" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }} onClick={onToggleAssign}>
             {assigning ? "收起" : "分配"}
           </button>
-          <button className="win-btn win-btn-secondary" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }} onClick={onArchiveToggle}>
+          <button className="md-btn md-btn-outlined" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }} onClick={onArchiveToggle}>
             {isArchived ? "恢复" : "归档"}
           </button>
-          <button className="win-btn win-btn-danger" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }} onClick={onDelete}>
+          <button className="md-btn md-btn-error" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }} onClick={onDelete}>
             删除
           </button>
         </div>
@@ -257,44 +273,44 @@ function EventEditCard({
 
       {/* 分配区：拖拽调整队员分队/替补 */}
       {assigning && (
-        <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--win-border)" }}>
+        <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--md-sys-color-outline-variant)" }}>
           <AssignView eventId={ev.id} onClose={onToggleAssign} />
         </div>
       )}
 
       {/* 编辑区 */}
       {editing && (
-        <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--win-border)", display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--md-sys-color-outline-variant)", display: "flex", flexDirection: "column", gap: 16 }}>
           <div>
-            <label className="win-label">赛事时间</label>
+            <label className="md-label">赛事时间</label>
             <input
               type="datetime-local"
-              className="win-input"
+              className="md-input"
               value={eventTime}
               onChange={(e) => setEventTime(e.target.value)}
               style={{ maxWidth: 320 }}
             />
           </div>
           <div>
-            <label className="win-label">赛事性质</label>
+            <label className="md-label">赛事性质</label>
             <TagEditor type="nature" selectedId={natureId} onSelect={setNatureId} />
           </div>
           <div>
-            <label className="win-label">赛事名称</label>
+            <label className="md-label">赛事名称</label>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               <button
                 type="button"
                 onClick={() => setNameMode("unknown")}
-                className={`win-chip ${nameMode === "unknown" ? "win-chip-accent" : ""}`}
-                style={{ cursor: "pointer", fontSize: 12, color: nameMode === "unknown" ? "var(--win-accent)" : "var(--win-text-tertiary)" }}
+                className={`md-chip ${nameMode === "unknown" ? "md-chip-selected" : ""}`}
+                style={{ cursor: "pointer", fontSize: 12, color: nameMode === "unknown" ? "var(--md-sys-color-primary)" : "var(--md-sys-color-on-surface-muted)" }}
               >
                 未知
               </button>
               <button
                 type="button"
                 onClick={() => setNameMode("other")}
-                className={`win-chip ${nameMode === "other" ? "win-chip-accent" : ""}`}
-                style={{ cursor: "pointer", fontSize: 12, color: nameMode === "other" ? "var(--win-accent)" : "var(--win-text-tertiary)" }}
+                className={`md-chip ${nameMode === "other" ? "md-chip-selected" : ""}`}
+                style={{ cursor: "pointer", fontSize: 12, color: nameMode === "other" ? "var(--md-sys-color-primary)" : "var(--md-sys-color-on-surface-muted)" }}
               >
                 其他
               </button>
@@ -303,7 +319,7 @@ function EventEditCard({
                   key={n.id}
                   type="button"
                   onClick={() => { setNameId(n.id); setNameMode("tag"); }}
-                  className={`win-chip ${nameMode === "tag" && nameId === n.id ? "win-chip-accent" : ""}`}
+                  className={`md-chip ${nameMode === "tag" && nameId === n.id ? "md-chip-selected" : ""}`}
                   style={{ cursor: "pointer", fontSize: 12 }}
                 >
                   {n.name}
@@ -313,7 +329,7 @@ function EventEditCard({
             {nameMode === "other" && (
               <input
                 type="text"
-                className="win-input"
+                className="md-input"
                 style={{ marginTop: 8, maxWidth: 320 }}
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
@@ -322,10 +338,10 @@ function EventEditCard({
             )}
           </div>
           <div>
-            <label className="win-label">对手</label>
+            <label className="md-label">对手</label>
             <input
               type="text"
-              className="win-input"
+              className="md-input"
               value={opponent}
               onChange={(e) => setOpponent(e.target.value)}
               placeholder="请输入对手名称"
@@ -333,17 +349,17 @@ function EventEditCard({
             />
           </div>
           <div>
-            <label className="win-label">赛事地图</label>
+            <label className="md-label">赛事地图</label>
             <TagEditor type="map" selectedId={mapId} onSelect={setMapId} />
           </div>
           <div>
-            <label className="win-label">赛制</label>
+            <label className="md-label">赛制</label>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button
                 type="button"
                 onClick={() => setFormat(null)}
-                className={`win-chip ${format === null ? "win-chip-accent" : ""}`}
-                style={{ cursor: "pointer", fontSize: 12, color: format === null ? "var(--win-accent)" : "var(--win-text-tertiary)" }}
+                className={`md-chip ${format === null ? "md-chip-selected" : ""}`}
+                style={{ cursor: "pointer", fontSize: 12, color: format === null ? "var(--md-sys-color-primary)" : "var(--md-sys-color-on-surface-muted)" }}
               >
                 未知
               </button>
@@ -352,7 +368,7 @@ function EventEditCard({
                   key={f}
                   type="button"
                   onClick={() => setFormat(format === f ? null : f)}
-                  className={`win-chip ${format === f ? "win-chip-accent" : ""}`}
+                  className={`md-chip ${format === f ? "md-chip-selected" : ""}`}
                   style={{ cursor: "pointer", fontSize: 12 }}
                 >
                   {f}
@@ -361,11 +377,11 @@ function EventEditCard({
             </div>
           </div>
           <div>
-            <label className="win-label">分队性质</label>
+            <label className="md-label">分队性质</label>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {ev.squads.map((s) => (
                 <div key={s.id} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <div style={{ fontSize: 12, color: "var(--win-text-tertiary)" }}>
+                  <div style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)" }}>
                     第 {s.index} 队 · {s.registeredCount}/{s.capacity} 人
                   </div>
                   <TagEditor
@@ -379,7 +395,7 @@ function EventEditCard({
           </div>
           <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
             <button
-              className="win-btn win-btn-primary"
+              className="md-btn md-btn-filled"
               style={{ fontSize: 13 }}
               disabled={!dirty}
               onClick={() => {

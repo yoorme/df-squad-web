@@ -30,7 +30,7 @@ export default function NotFound() {
       <p className="md-typescale-body-large" style={{ color: "var(--md-sys-color-on-surface-variant)" }}>
         页面不存在或已被移除
       </p>
-      <Link href="/announcements" className="win-btn win-btn-primary">
+      <Link href="/announcements" className="md-btn md-btn-filled">
         返回首页
       </Link>
     </div>

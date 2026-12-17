@@ -204,7 +204,7 @@ export function AssignView({ eventId, onClose }: Props) {
         <div style={{ marginBottom: 12, color: "var(--md-sys-color-error)" }}>
           {loadError.message || "加载失败"}
         </div>
-        <button className="win-btn win-btn-secondary" onClick={() => load()}>
+        <button className="md-btn md-btn-outlined" onClick={() => load()}>
           重试
         </button>
       </div>
@@ -217,17 +217,17 @@ export function AssignView({ eventId, onClose }: Props) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-        <div style={{ fontSize: 13, color: "var(--win-text-secondary)" }}>
+        <div style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>
           拖拽队员卡片在分队间移动 · {formatDateTime(event.eventTime)}
-          {saving && <span style={{ marginLeft: 8, color: "var(--win-accent)" }}>保存中...</span>}
+          {saving && <span style={{ marginLeft: 8, color: "var(--md-sys-color-primary)" }}>保存中...</span>}
           {!saving && overfullSquads.length === 0 && pendingMoves.length === 0 && (
-            <span style={{ marginLeft: 8, color: "var(--win-success)" }}>已保存</span>
+            <span style={{ marginLeft: 8, color: "var(--md-sys-color-success)" }}>已保存</span>
           )}
           {!saving && overfullSquads.length === 0 && pendingMoves.length > 0 && (
-            <span style={{ marginLeft: 8, color: "var(--win-warning)" }}>待保存 {pendingMoves.length} 项</span>
+            <span style={{ marginLeft: 8, color: "var(--md-sys-color-warning)" }}>待保存 {pendingMoves.length} 项</span>
           )}
         </div>
-        <button className="win-btn win-btn-sm" onClick={onClose}>
+        <button className="md-btn md-btn-sm" onClick={onClose}>
           关闭
         </button>
       </div>
@@ -321,7 +321,7 @@ function SquadColumn({ squad }: { squad: Squad }) {
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {squad.members.length === 0 ? (
-          <div style={{ fontSize: 12, color: "var(--win-text-tertiary)", textAlign: "center", padding: 12 }}>
+          <div style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", textAlign: "center", padding: 12 }}>
             拖拽队员到此
           </div>
         ) : (
@@ -358,7 +358,7 @@ function SubstituteColumn({ substitutes }: { substitutes: Member[] }) {
         <span style={{ fontSize: 11, color: "var(--md-sys-color-on-surface-variant)" }}>{substitutes.length} 人</span>
       </div>
       {substitutes.length === 0 ? (
-        <div style={{ fontSize: 12, color: "var(--win-text-tertiary)", textAlign: "center", padding: 12 }}>
+        <div style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", textAlign: "center", padding: 12 }}>
           拖拽队员到此降为替补
         </div>
       ) : (
@@ -398,11 +398,11 @@ function MemberCard({ member }: { member: Member }) {
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
         <span style={{ fontSize: 13, fontWeight: 500 }}>{member.nickname}</span>
         {duty && (
-          <span style={{ fontSize: 10, color: "var(--win-warning)" }}>{duty.name}</span>
+          <span style={{ fontSize: 10, color: "var(--md-sys-color-warning)" }}>{duty.name}</span>
         )}
       </div>
       {abilityLabels.length > 0 && (
-        <div style={{ fontSize: 10, color: "var(--win-text-tertiary)", marginTop: 2 }}>
+        <div style={{ fontSize: 10, color: "var(--md-sys-color-on-surface-muted)", marginTop: 2 }}>
           {abilityLabels.join("·")}
         </div>
       )}

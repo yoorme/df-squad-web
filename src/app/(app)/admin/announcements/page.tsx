@@ -94,7 +94,7 @@ export default function AdminAnnouncementsPage() {
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <SegmentedFilter options={FILTERS} value={filter} onChange={setFilter} ariaLabel="公告状态筛选" />
-          <Link href="/admin/announcements/new" className="win-btn win-btn-primary">发布公告</Link>
+          <Link href="/admin/announcements/new" className="md-btn md-btn-filled">发布公告</Link>
         </div>
       </div>
 
@@ -105,7 +105,7 @@ export default function AdminAnnouncementsPage() {
       ) : items.length === 0 ? (
         <Empty text="暂无公告" />
       ) : (
-        <div className="win-card" style={{ overflow: "hidden" }}>
+        <div className="md-card" style={{ overflow: "hidden" }}>
           {items.map((item, idx) => (
             <div
               key={item.id}
@@ -114,7 +114,7 @@ export default function AdminAnnouncementsPage() {
                 justifyContent: "space-between",
                 alignItems: "center",
                 padding: "14px 16px",
-                borderBottom: idx === items.length - 1 ? "none" : "1px solid var(--win-border)",
+                borderBottom: idx === items.length - 1 ? "none" : "1px solid var(--md-sys-color-outline-variant)",
                 flexWrap: "wrap",
                 gap: 8,
                 opacity: item.isArchived ? 0.75 : 1,
@@ -124,30 +124,30 @@ export default function AdminAnnouncementsPage() {
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                   {/* 已归档标签：仅归档的公告展示 */}
                   {item.isArchived && (
-                    <span className="win-chip" style={{ fontSize: 11, background: "var(--win-bg-pressed)", color: "var(--win-text-tertiary)", flexShrink: 0 }}>
+                    <span className="md-chip" style={{ fontSize: 11, background: "var(--md-sys-state-layer-pressed)", color: "var(--md-sys-color-on-surface-muted)", flexShrink: 0 }}>
                       已归档
                     </span>
                   )}
                   <Link
                     href={`/announcements/${item.id}`}
-                    style={{ fontSize: 14, fontWeight: 500, color: "var(--win-text)", textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}
+                    style={{ fontSize: 14, fontWeight: 500, color: "var(--md-sys-color-on-surface)", textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}
                   >
                     {item.title}
                   </Link>
                 </div>
-                <div style={{ display: "flex", gap: 12, fontSize: 11, color: "var(--win-text-tertiary)", flexWrap: "wrap" }}>
+                <div style={{ display: "flex", gap: 12, fontSize: 11, color: "var(--md-sys-color-on-surface-muted)", flexWrap: "wrap" }}>
                   <span>{formatDateTime(item.createdAt)}</span>
                   <span>留言 {item.commentCount}</span>
                 </div>
               </div>
               <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
-                <Link href={`/admin/announcements/${item.id}/edit`} className="win-btn win-btn-sm" style={{ textDecoration: "none" }}>
+                <Link href={`/admin/announcements/${item.id}/edit`} className="md-btn md-btn-sm" style={{ textDecoration: "none" }}>
                   编辑
                 </Link>
-                <button className="win-btn win-btn-sm" onClick={() => handleToggleArchive(item)}>
+                <button className="md-btn md-btn-sm" onClick={() => handleToggleArchive(item)}>
                   {item.isArchived ? "恢复" : "归档"}
                 </button>
-                <button className="win-btn win-btn-sm win-btn-text" style={{ color: "var(--md-sys-color-error)" }} onClick={() => handleDelete(item)}>
+                <button className="md-btn md-btn-sm md-btn-text" style={{ color: "var(--md-sys-color-error)" }} onClick={() => handleDelete(item)}>
                   删除
                 </button>
               </div>
@@ -159,7 +159,7 @@ export default function AdminAnnouncementsPage() {
       {/* 上传文件管理入口 */}
       <Link
         href="/admin/uploads"
-        className="win-card"
+        className="md-card"
         style={{
           display: "flex",
           alignItems: "center",
@@ -167,12 +167,12 @@ export default function AdminAnnouncementsPage() {
           padding: "12px 16px",
           marginTop: 16,
           textDecoration: "none",
-          color: "var(--win-text)",
+          color: "var(--md-sys-color-on-surface)",
         }}
       >
         <div>
           <div style={{ fontSize: 14, fontWeight: 500 }}>上传文件管理</div>
-          <div style={{ fontSize: 12, color: "var(--win-text-tertiary)", marginTop: 2 }}>
+          <div style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", marginTop: 2 }}>
             查看全部图片、清理未引用的孤儿文件、释放磁盘空间
           </div>
         </div>

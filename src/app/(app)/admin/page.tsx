@@ -43,7 +43,7 @@ export default function AdminHome() {
   return (
     <div style={{ maxWidth: 880, margin: "0 auto" }}>
       <h1 style={{ fontSize: 24, fontWeight: 600, marginBottom: 4 }}>管理后台</h1>
-      <p style={{ fontSize: 13, color: "var(--win-text-secondary)", marginBottom: 24 }}>
+      <p style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)", marginBottom: 24 }}>
         管理战队系统各类配置与数据
       </p>
 
@@ -52,7 +52,7 @@ export default function AdminHome() {
           <Link
             key={s.href}
             href={s.href}
-            className="win-card win-reveal"
+            className="md-card md-reveal"
             style={{
               padding: 20,
               textDecoration: "none",
@@ -63,7 +63,7 @@ export default function AdminHome() {
           >
             <div style={{ fontSize: 28, marginBottom: 8 }}>{s.icon}</div>
             <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>{s.title}</h3>
-            <p style={{ fontSize: 13, color: "var(--win-text-secondary)", lineHeight: 1.5 }}>{s.desc}</p>
+            <p style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)", lineHeight: 1.5 }}>{s.desc}</p>
           </Link>
         ))}
       </div>

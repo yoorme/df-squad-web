@@ -54,7 +54,7 @@ export default function GlobalError({
       <p className="md-typescale-body-large" style={{ color: "var(--md-sys-color-on-surface-variant)" }}>
         页面出错了，请重试
       </p>
-      <button className="win-btn win-btn-primary" onClick={retry}>
+      <button className="md-btn md-btn-filled" onClick={retry}>
         重新加载
       </button>
     </div>

@@ -171,25 +171,44 @@ export function ThemeFromIcon({ iconVersion }: { iconVersion: number }) {
     let cancelled = false;
 
     // 1) 先用缓存立即上色（内联 <head> 脚本已在首屏前应用过一次，这里兜底）
+    let cached: CachedTheme | null = null;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const cached = JSON.parse(raw) as CachedTheme;
+        cached = JSON.parse(raw) as CachedTheme;
         if (cached.v === iconVersion) applyTheme(cached.vars);
       }
     } catch {
       // 缓存损坏：忽略，走重新取色
     }
 
-    // 2) 重新取色（图标可能已更换；同时保证首次访问也能生效）
-    void (async () => {
-      try {
-        const theme = await buildTheme(iconVersion);
-        if (!cancelled && theme) applyTheme(theme.vars);
-      } catch {
-        // 取色失败：保持静态配色
+    // 2) 仅当缓存未命中 / 图标已更换（版本号不一致）时才重新取色。
+    //    取色库（material-color-utilities，约 100KB）是动态 import 的独立 chunk：
+    //    缓存命中时完全不加载它；需要计算时也等浏览器空闲再开始，
+    //    避免与首屏水合争抢主线程。
+    let idleId: number | undefined;
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+    if (!(cached && cached.v === iconVersion)) {
+      const run = () => {
+        void (async () => {
+          try {
+            const theme = await buildTheme(iconVersion);
+            if (!cancelled && theme) applyTheme(theme.vars);
+          } catch {
+            // 取色失败：保持静态配色
+          }
+        })();
+      };
+      const w = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        cancelIdleCallback?: (id: number) => void;
+      };
+      if (typeof w.requestIdleCallback === "function") {
+        idleId = w.requestIdleCallback(run, { timeout: 1500 });
+      } else {
+        timerId = setTimeout(run, 120);
       }
-    })();
+    }
 
     // 3) 系统明暗切换时套用另一套角色
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -197,8 +216,8 @@ export function ThemeFromIcon({ iconVersion }: { iconVersion: number }) {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
-        const cached = JSON.parse(raw) as CachedTheme;
-        if (cached.v === iconVersion) applyTheme(cached.vars);
+        const parsed = JSON.parse(raw) as CachedTheme;
+        if (parsed.v === iconVersion) applyTheme(parsed.vars);
       } catch {
         // 忽略
       }
@@ -206,6 +225,8 @@ export function ThemeFromIcon({ iconVersion }: { iconVersion: number }) {
     media.addEventListener("change", onSchemeChange);
     return () => {
       cancelled = true;
+      if (idleId !== undefined) (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(idleId);
+      if (timerId !== undefined) clearTimeout(timerId);
       media.removeEventListener("change", onSchemeChange);
     };
   }, [iconVersion]);

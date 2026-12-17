@@ -120,7 +120,7 @@ export default function AdminUsersPage() {
       <div style={{ marginBottom: 12 }}><BackLink href="/admin" label="返回管理首页" /></div>
 
       <h1 style={{ fontSize: 24, fontWeight: 600, marginBottom: 4 }}>用户管理</h1>
-      <p style={{ fontSize: 13, color: "var(--win-text-secondary)", marginBottom: 24 }}>
+      <p style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)", marginBottom: 24 }}>
         共 {users.length} 名队员
       </p>
 
@@ -129,68 +129,68 @@ export default function AdminUsersPage() {
       ) : error && !data ? (
         <ErrorState message={error.message || "加载失败"} onRetry={() => mutate()} />
       ) : (
-        <div className="win-card" style={{ overflow: "auto" }}>
+        <div className="md-card" style={{ overflow: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <thead>
-              <tr style={{ borderBottom: "2px solid var(--win-border)" }}>
-                <th style={{ padding: "10px 12px", textAlign: "left", color: "var(--win-text-secondary)", fontWeight: 600 }}>用户名</th>
-                <th style={{ padding: "10px 12px", textAlign: "left", color: "var(--win-text-secondary)", fontWeight: 600 }}>角色</th>
-                <th style={{ padding: "10px 12px", textAlign: "left", color: "var(--win-text-secondary)", fontWeight: 600 }}>状态</th>
-                <th style={{ padding: "10px 12px", textAlign: "left", color: "var(--win-text-secondary)", fontWeight: 600 }}>报名数</th>
-                <th style={{ padding: "10px 12px", textAlign: "left", color: "var(--win-text-secondary)", fontWeight: 600 }}>注册时间</th>
-                <th style={{ padding: "10px 12px", textAlign: "right", color: "var(--win-text-secondary)", fontWeight: 600 }}>操作</th>
+              <tr style={{ borderBottom: "2px solid var(--md-sys-color-outline-variant)" }}>
+                <th style={{ padding: "10px 12px", textAlign: "left", color: "var(--md-sys-color-on-surface-variant)", fontWeight: 600 }}>用户名</th>
+                <th style={{ padding: "10px 12px", textAlign: "left", color: "var(--md-sys-color-on-surface-variant)", fontWeight: 600 }}>角色</th>
+                <th style={{ padding: "10px 12px", textAlign: "left", color: "var(--md-sys-color-on-surface-variant)", fontWeight: 600 }}>状态</th>
+                <th style={{ padding: "10px 12px", textAlign: "left", color: "var(--md-sys-color-on-surface-variant)", fontWeight: 600 }}>报名数</th>
+                <th style={{ padding: "10px 12px", textAlign: "left", color: "var(--md-sys-color-on-surface-variant)", fontWeight: 600 }}>注册时间</th>
+                <th style={{ padding: "10px 12px", textAlign: "right", color: "var(--md-sys-color-on-surface-variant)", fontWeight: 600 }}>操作</th>
               </tr>
             </thead>
             <tbody>
               {users.map((u) => (
-                <tr key={u.id} style={{ borderBottom: "1px solid var(--win-border)" }}>
+                <tr key={u.id} style={{ borderBottom: "1px solid var(--md-sys-color-outline-variant)" }}>
                   <td style={{ padding: "10px 12px" }}>
-                    <Link href={`/members/${u.id}`} style={{ fontWeight: 500, color: "var(--win-text)", textDecoration: "none" }}>
+                    <Link href={`/members/${u.id}`} style={{ fontWeight: 500, color: "var(--md-sys-color-on-surface)", textDecoration: "none" }}>
                       {u.username}
                     </Link>
                   </td>
                   <td style={{ padding: "10px 12px" }}>
                     <span
-                      className="win-chip"
-                      style={u.role === "ADMIN" ? { background: "var(--win-bg-selected)", color: "var(--win-accent)", borderColor: "var(--win-accent)", fontSize: 11 } : { fontSize: 11 }}
+                      className="md-chip"
+                      style={u.role === "ADMIN" ? { background: "var(--md-sys-color-secondary-container)", color: "var(--md-sys-color-primary)", borderColor: "var(--md-sys-color-primary)", fontSize: 11 } : { fontSize: 11 }}
                     >
                       {u.role === "ADMIN" ? "管理员" : "队员"}
                     </span>
                   </td>
                   <td style={{ padding: "10px 12px" }}>
-                    <span className="win-chip" style={{ fontSize: 11, ...(u.disabled ? { background: "rgba(209,52,56,0.1)", color: "var(--win-danger)", borderColor: "var(--win-danger)" } : {}) }}>
+                    <span className="md-chip" style={{ fontSize: 11, ...(u.disabled ? { background: "rgba(209,52,56,0.1)", color: "var(--md-sys-color-error)", borderColor: "var(--md-sys-color-error)" } : {}) }}>
                       {u.disabled ? "已禁用" : "正常"}
                     </span>
                   </td>
                   <td style={{ padding: "10px 12px" }}>{u._count.registrations}</td>
-                  <td style={{ padding: "10px 12px", color: "var(--win-text-secondary)", fontSize: 12 }}>{formatDateTime(u.createdAt)}</td>
+                  <td style={{ padding: "10px 12px", color: "var(--md-sys-color-on-surface-variant)", fontSize: 12 }}>{formatDateTime(u.createdAt)}</td>
                   <td style={{ padding: "10px 12px", textAlign: "right", whiteSpace: "nowrap" }}>
                     {u.id !== myId && (
                       <div style={{ display: "inline-flex", gap: 4 }}>
                         <button
-                          className="win-btn"
+                          className="md-btn"
                           style={{ fontSize: 11, padding: "3px 8px", minHeight: 24 }}
                           onClick={() => handleToggleRole(u)}
                         >
                           {u.role === "ADMIN" ? "降级" : "提升"}
                         </button>
                         <button
-                          className="win-btn"
+                          className="md-btn"
                           style={{ fontSize: 11, padding: "3px 8px", minHeight: 24 }}
                           onClick={() => { setResetTarget(u); setNewPassword("123456"); }}
                         >
                           重置密码
                         </button>
                         <button
-                          className="win-btn"
-                          style={{ fontSize: 11, padding: "3px 8px", minHeight: 24, color: u.disabled ? "var(--win-success)" : "var(--win-danger)" }}
+                          className="md-btn"
+                          style={{ fontSize: 11, padding: "3px 8px", minHeight: 24, color: u.disabled ? "var(--md-sys-color-success)" : "var(--md-sys-color-error)" }}
                           onClick={() => handleToggleDisable(u)}
                         >
                           {u.disabled ? "启用" : "禁用"}
                         </button>
                         <button
-                          className="win-btn"
-                          style={{ fontSize: 11, padding: "3px 8px", minHeight: 24, color: "var(--win-danger)" }}
+                          className="md-btn"
+                          style={{ fontSize: 11, padding: "3px 8px", minHeight: 24, color: "var(--md-sys-color-error)" }}
                           onClick={() => handleDelete(u)}
                           disabled={deletingId === u.id}
                         >
@@ -199,7 +199,7 @@ export default function AdminUsersPage() {
                       </div>
                     )}
                     {u.id === myId && (
-                      <span style={{ fontSize: 11, color: "var(--win-text-tertiary)" }}>（当前账号）</span>
+                      <span style={{ fontSize: 11, color: "var(--md-sys-color-on-surface-muted)" }}>（当前账号）</span>
                     )}
                   </td>
                 </tr>
@@ -215,18 +215,18 @@ export default function AdminUsersPage() {
         title="重置密码"
         footer={
           <>
-            <button className="win-btn" onClick={() => setResetTarget(null)}>取消</button>
-            <button className="win-btn win-btn-primary" onClick={handleResetPassword}>确认重置</button>
+            <button className="md-btn" onClick={() => setResetTarget(null)}>取消</button>
+            <button className="md-btn md-btn-filled" onClick={handleResetPassword}>确认重置</button>
           </>
         }
       >
         <div>
-          <p style={{ fontSize: 13, marginBottom: 12, color: "var(--win-text-secondary)" }}>
+          <p style={{ fontSize: 13, marginBottom: 12, color: "var(--md-sys-color-on-surface-variant)" }}>
             将为 <b>{resetTarget?.username}</b> 重置密码，重置后请将新密码告知该队员。
           </p>
-          <label className="win-label">新密码</label>
+          <label className="md-label">新密码</label>
           <input
-            className="win-input"
+            className="md-input"
             type="text"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}

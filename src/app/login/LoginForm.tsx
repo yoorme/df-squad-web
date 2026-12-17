@@ -113,14 +113,14 @@ export function LoginForm({ teamPrefix, iconVersion }: LoginFormProps) {
 
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div>
-            <label className="win-label" htmlFor="login-username">
+            <label className="md-label" htmlFor="login-username">
               昵称
             </label>
             <div className="md-field-group">
               {teamPrefix && <span className="md-field-prefix">{teamPrefix}</span>}
               <input
                 id="login-username"
-                className="win-input"
+                className="md-input"
                 type="text"
                 placeholder="请输入昵称"
                 value={username}
@@ -131,12 +131,12 @@ export function LoginForm({ teamPrefix, iconVersion }: LoginFormProps) {
             </div>
           </div>
           <div>
-            <label className="win-label" htmlFor="login-password">
+            <label className="md-label" htmlFor="login-password">
               密码
             </label>
             <input
               id="login-password"
-              className="win-input"
+              className="md-input"
               type="password"
               placeholder="请输入密码"
               value={password}
@@ -146,11 +146,11 @@ export function LoginForm({ teamPrefix, iconVersion }: LoginFormProps) {
           </div>
           <button
             type="submit"
-            className="win-btn win-btn-primary"
+            className="md-btn md-btn-filled"
             disabled={loading}
             style={{ marginTop: 4, height: 48 }}
           >
-            {loading && <span className="win-spinner" style={{ width: 18, height: 18, borderWidth: 2 }} aria-hidden />}
+            {loading && <span className="md-spinner" style={{ width: 18, height: 18, borderWidth: 2 }} aria-hidden />}
             {loading ? "登录中..." : "登录"}
           </button>
         </form>

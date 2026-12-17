@@ -79,7 +79,7 @@ export default function AnnouncementsPage() {
             <Link
               key={item.id}
               href={`/announcements/${item.id}`}
-              className="win-card win-reveal"
+              className="md-card md-reveal"
               transitionTypes={["nav-forward"]}
               style={{
                 padding: 20,
@@ -106,7 +106,7 @@ export default function AnnouncementsPage() {
                     )}
                     {/* 已归档标签：仅归档的公告展示（类似赛事界面的性质标签） */}
                     {item.isArchived && (
-                      <span className="win-chip" style={{ fontSize: 11, flexShrink: 0 }}>
+                      <span className="md-chip" style={{ fontSize: 11, flexShrink: 0 }}>
                         已归档
                       </span>
                     )}

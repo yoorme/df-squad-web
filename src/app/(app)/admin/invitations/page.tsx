@@ -100,11 +100,11 @@ export default function AdminInvitationsPage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12, marginBottom: 24 }}>
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 600, marginBottom: 4 }}>邀请码管理</h1>
-          <p style={{ fontSize: 13, color: "var(--win-text-secondary)" }}>
+          <p style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>
             生成邀请码供新队员注册
           </p>
         </div>
-        <button className="win-btn win-btn-primary" onClick={() => setCreateOpen(true)}>+ 生成邀请码</button>
+        <button className="md-btn md-btn-filled" onClick={() => setCreateOpen(true)}>+ 生成邀请码</button>
       </div>
 
       {isLoading && !data ? (
@@ -114,7 +114,7 @@ export default function AdminInvitationsPage() {
       ) : items.length === 0 ? (
         <Empty text="暂无邀请码" />
       ) : (
-        <div className="win-card" style={{ overflow: "hidden" }}>
+        <div className="md-card" style={{ overflow: "hidden" }}>
           {items.map((item, idx) => (
             <div
               key={item.id}
@@ -123,7 +123,7 @@ export default function AdminInvitationsPage() {
                 justifyContent: "space-between",
                 alignItems: "center",
                 padding: "14px 16px",
-                borderBottom: idx === items.length - 1 ? "none" : "1px solid var(--win-border)",
+                borderBottom: idx === items.length - 1 ? "none" : "1px solid var(--md-sys-color-outline-variant)",
                 flexWrap: "wrap",
                 gap: 8,
               }}
@@ -136,7 +136,7 @@ export default function AdminInvitationsPage() {
                     fontWeight: 600,
                     letterSpacing: 1,
                     padding: "4px 10px",
-                    background: "var(--win-bg-hover)",
+                    background: "var(--md-sys-state-layer-hover)",
                     borderRadius: 4,
                     cursor: "pointer",
                   }}
@@ -145,27 +145,27 @@ export default function AdminInvitationsPage() {
                 >
                   {item.code}
                 </code>
-                <span style={{ fontSize: 12, color: "var(--win-text-secondary)" }}>
+                <span style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-variant)" }}>
                   {item.usedCount}/{item.maxUses} 已用
                 </span>
                 {item.remaining > 0 ? (
-                  <span className="win-chip" style={{ fontSize: 11, background: "var(--win-bg-selected)", color: "var(--win-success)", borderColor: "var(--win-success)" }}>
+                  <span className="md-chip" style={{ fontSize: 11, background: "var(--md-sys-color-secondary-container)", color: "var(--md-sys-color-success)", borderColor: "var(--md-sys-color-success)" }}>
                     剩 {item.remaining}
                   </span>
                 ) : (
-                  <span className="win-chip" style={{ fontSize: 11, background: "rgba(209,52,56,0.1)", color: "var(--win-danger)", borderColor: "var(--win-danger)" }}>
+                  <span className="md-chip" style={{ fontSize: 11, background: "rgba(209,52,56,0.1)", color: "var(--md-sys-color-error)", borderColor: "var(--md-sys-color-error)" }}>
                     已用尽
                   </span>
                 )}
-                <span style={{ fontSize: 11, color: "var(--win-text-tertiary)" }}>
+                <span style={{ fontSize: 11, color: "var(--md-sys-color-on-surface-muted)" }}>
                   {item.createdBy.username} · {formatDateTime(item.createdAt)}
                 </span>
               </div>
               <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
-                <button className="win-btn" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }} onClick={() => handleCopy(item.code)}>
+                <button className="md-btn" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }} onClick={() => handleCopy(item.code)}>
                   复制
                 </button>
-                <button className="win-btn" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28, color: "var(--win-danger)" }} onClick={() => handleDelete(item)}>
+                <button className="md-btn" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28, color: "var(--md-sys-color-error)" }} onClick={() => handleDelete(item)}>
                   删除
                 </button>
               </div>
@@ -180,24 +180,24 @@ export default function AdminInvitationsPage() {
         title="生成邀请码"
         footer={
           <>
-            <button className="win-btn" onClick={() => setCreateOpen(false)}>取消</button>
-            <button className="win-btn win-btn-primary" onClick={handleCreate} disabled={creating}>
+            <button className="md-btn" onClick={() => setCreateOpen(false)}>取消</button>
+            <button className="md-btn md-btn-filled" onClick={handleCreate} disabled={creating}>
               {creating ? "生成中..." : "生成"}
             </button>
           </>
         }
       >
         <div>
-          <label className="win-label">可用次数</label>
+          <label className="md-label">可用次数</label>
           <input
-            className="win-input"
+            className="md-input"
             type="number"
             min={1}
             value={maxUses}
             onChange={(e) => setMaxUses(e.target.value)}
             autoFocus
           />
-          <p style={{ fontSize: 12, color: "var(--win-text-tertiary)", marginTop: 8 }}>
+          <p style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", marginTop: 8 }}>
             每位新队员注册时消耗 1 次，次数用尽后邀请码失效。
           </p>
         </div>

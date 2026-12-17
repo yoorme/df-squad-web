@@ -5,8 +5,18 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import useSWR from "swr";
-import { Markdown } from "@/components/ui/Markdown";
+import dynamic from "next/dynamic";
 import { useToast } from "@/components/ui/Toast";
+
+// Markdown 渲染器依赖（react-markdown + remark + rehype，约 300KB）按需加载：
+// 与本页数据请求并行拉取，不阻塞首屏，其它路由也不受影响
+const Markdown = dynamic(
+  () => import("@/components/ui/Markdown").then((m) => m.Markdown),
+  {
+    ssr: false,
+    loading: () => <div className="md-skeleton" style={{ height: 120 }} aria-hidden />,
+  },
+);
 import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { formatDateTime } from "@/lib/constants";
 import { fetcher } from "@/lib/fetcher";
@@ -135,7 +145,7 @@ export default function AnnouncementDetailPage() {
     return <ErrorState message={error.message || "加载失败"} onRetry={() => load()} />;
   }
   if (!detail) {
-    return <div className="win-card" style={{ padding: 40, textAlign: "center" }}>公告不存在</div>;
+    return <div className="md-card" style={{ padding: 40, textAlign: "center" }}>公告不存在</div>;
   }
 
   return (
@@ -143,12 +153,12 @@ export default function AnnouncementDetailPage() {
       <BackLink href="/announcements" label="返回公告列表" />
 
       {/* 公告主体 */}
-      <article className="win-card" style={{ padding: 24 }}>
+      <article className="md-card" style={{ padding: 24 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 16 }}>
           <div style={{ flex: 1 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
               {detail.isArchived && (
-                <span className="win-chip" style={{ fontSize: 11, background: "var(--win-bg-pressed)", color: "var(--win-text-tertiary)", flexShrink: 0 }}>
+                <span className="md-chip" style={{ fontSize: 11, background: "var(--md-sys-state-layer-pressed)", color: "var(--md-sys-color-on-surface-muted)", flexShrink: 0 }}>
                   已归档
                 </span>
               )}
@@ -158,21 +168,21 @@ export default function AnnouncementDetailPage() {
                 </h1>
               </ViewTransition>
             </div>
-            <div style={{ fontSize: 12, color: "var(--win-text-tertiary)", display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-              <Link href={`/members/${detail.author.id}`} style={{ color: "var(--win-text-secondary)", textDecoration: "none" }}>{detail.author.username}</Link>
+            <div style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+              <Link href={`/members/${detail.author.id}`} style={{ color: "var(--md-sys-color-on-surface-variant)", textDecoration: "none" }}>{detail.author.username}</Link>
               <span>发布于 {formatDateTime(detail.createdAt)}</span>
               {detail.updatedAt !== detail.createdAt && <span>更新于 {formatDateTime(detail.updatedAt)}</span>}
             </div>
           </div>
           {isAdmin && (
             <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
-              <Link href={`/admin/announcements/${detail.id}/edit`} className="win-btn win-btn-secondary" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }}>
+              <Link href={`/admin/announcements/${detail.id}/edit`} className="md-btn md-btn-outlined" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }}>
                 编辑
               </Link>
-              <button onClick={handleToggleArchive} className="win-btn" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }}>
+              <button onClick={handleToggleArchive} className="md-btn" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }}>
                 {detail.isArchived ? "恢复" : "归档"}
               </button>
-              <button onClick={handleDeleteAnnouncement} className="win-btn win-btn-danger" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }}>
+              <button onClick={handleDeleteAnnouncement} className="md-btn md-btn-error" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }}>
                 删除
               </button>
             </div>
@@ -186,7 +196,7 @@ export default function AnnouncementDetailPage() {
       </article>
 
       {/* 评论区 */}
-      <section className="win-card" style={{ padding: 24 }}>
+      <section className="md-card" style={{ padding: 24 }}>
         <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 16 }}>
           留言（{detail.comments.length}）
         </h2>
@@ -194,7 +204,7 @@ export default function AnnouncementDetailPage() {
         {/* 发表留言 */}
         <div style={{ marginBottom: 20 }}>
           <textarea
-            className="win-input win-textarea"
+            className="md-input md-textarea"
             placeholder="发表留言..."
             value={commentText}
             onChange={(e) => setCommentText(e.target.value)}
@@ -202,9 +212,9 @@ export default function AnnouncementDetailPage() {
             style={{ minHeight: 80 }}
           />
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
-            <span style={{ fontSize: 12, color: "var(--win-text-tertiary)" }}>{commentText.length}/500</span>
+            <span style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)" }}>{commentText.length}/500</span>
             <button
-              className="win-btn win-btn-primary"
+              className="md-btn md-btn-filled"
               onClick={handleSubmitComment}
               disabled={submittingComment || !commentText.trim()}
             >
@@ -215,7 +225,7 @@ export default function AnnouncementDetailPage() {
 
         {/* 留言列表 */}
         {detail.comments.length === 0 ? (
-          <div style={{ textAlign: "center", padding: 24, color: "var(--win-text-tertiary)", fontSize: 13 }}>
+          <div style={{ textAlign: "center", padding: 24, color: "var(--md-sys-color-on-surface-muted)", fontSize: 13 }}>
             暂无留言，来说点什么吧
           </div>
         ) : (
@@ -225,21 +235,21 @@ export default function AnnouncementDetailPage() {
                 key={c.id}
                 style={{
                   padding: 12,
-                  background: "var(--win-bg-hover)",
+                  background: "var(--md-sys-state-layer-hover)",
                   borderRadius: 8,
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                  <Link href={`/members/${c.user.id}`} style={{ fontSize: 13, fontWeight: 600, color: "var(--win-text)", textDecoration: "none" }}>{c.user.username}</Link>
+                  <Link href={`/members/${c.user.id}`} style={{ fontSize: 13, fontWeight: 600, color: "var(--md-sys-color-on-surface)", textDecoration: "none" }}>{c.user.username}</Link>
                   <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                    <span style={{ fontSize: 11, color: "var(--win-text-tertiary)" }}>{formatDateTime(c.createdAt)}</span>
+                    <span style={{ fontSize: 11, color: "var(--md-sys-color-on-surface-muted)" }}>{formatDateTime(c.createdAt)}</span>
                     {(c.isMine || isAdmin) && (
                       <button
                         onClick={() => handleDeleteComment(c.id)}
                         style={{
                           background: "transparent",
                           border: "none",
-                          color: "var(--win-danger)",
+                          color: "var(--md-sys-color-error)",
                           fontSize: 11,
                           cursor: "pointer",
                           padding: 0,
@@ -250,7 +260,7 @@ export default function AnnouncementDetailPage() {
                     )}
                   </div>
                 </div>
-                <div style={{ fontSize: 14, color: "var(--win-text)", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                <div style={{ fontSize: 14, color: "var(--md-sys-color-on-surface)", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
                   {c.content}
                 </div>
               </div>

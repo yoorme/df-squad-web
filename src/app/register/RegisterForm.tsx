@@ -106,9 +106,9 @@ export function RegisterForm({ teamPrefix }: RegisterFormProps) {
 
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div>
-            <label className="win-label">邀请码</label>
+            <label className="md-label">邀请码</label>
             <input
-              className="win-input"
+              className="md-input"
               type="text"
               placeholder="请输入邀请码"
               value={invitationCode}
@@ -117,12 +117,12 @@ export function RegisterForm({ teamPrefix }: RegisterFormProps) {
             />
           </div>
           <div>
-            <label className="win-label" htmlFor="reg-nickname">昵称</label>
+            <label className="md-label" htmlFor="reg-nickname">昵称</label>
             <div className="md-field-group">
               {teamPrefix && <span className="md-field-prefix">{teamPrefix}</span>}
               <input
                 id="reg-nickname"
-                className="win-input"
+                className="md-input"
                 type="text"
                 placeholder="请输入昵称"
                 value={nickname}
@@ -132,10 +132,10 @@ export function RegisterForm({ teamPrefix }: RegisterFormProps) {
             </div>
           </div>
           <div>
-            <label className="win-label" htmlFor="reg-password">密码</label>
+            <label className="md-label" htmlFor="reg-password">密码</label>
             <input
               id="reg-password"
-              className="win-input"
+              className="md-input"
               type="password"
               placeholder="至少 6 位"
               value={password}
@@ -144,10 +144,10 @@ export function RegisterForm({ teamPrefix }: RegisterFormProps) {
             />
           </div>
           <div>
-            <label className="win-label" htmlFor="reg-confirm">确认密码</label>
+            <label className="md-label" htmlFor="reg-confirm">确认密码</label>
             <input
               id="reg-confirm"
-              className="win-input"
+              className="md-input"
               type="password"
               placeholder="请再次输入密码"
               value={confirmPassword}
@@ -157,11 +157,11 @@ export function RegisterForm({ teamPrefix }: RegisterFormProps) {
           </div>
           <button
             type="submit"
-            className="win-btn win-btn-primary"
+            className="md-btn md-btn-filled"
             disabled={loading}
             style={{ marginTop: 4, height: 48 }}
           >
-            {loading && <span className="win-spinner" style={{ width: 18, height: 18, borderWidth: 2 }} aria-hidden />}
+            {loading && <span className="md-spinner" style={{ width: 18, height: 18, borderWidth: 2 }} aria-hidden />}
             {loading ? "注册中..." : "注册并登录"}
           </button>
         </form>

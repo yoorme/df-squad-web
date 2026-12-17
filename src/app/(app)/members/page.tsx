@@ -45,7 +45,7 @@ export default function MembersPage() {
         description={`共 ${all.length} 位队员`}
         actions={
           <input
-            className="win-input"
+            className="md-input"
             type="text"
             placeholder="搜索昵称"
             aria-label="搜索昵称"
@@ -71,7 +71,7 @@ export default function MembersPage() {
               <Link
                 key={m.id}
                 href={`/members/${m.id}`}
-                className="win-card win-reveal"
+                className="md-card md-reveal"
                 transitionTypes={["nav-forward"]}
                 style={{
                   padding: 20,
@@ -88,13 +88,13 @@ export default function MembersPage() {
                         <span style={{ fontSize: 16, fontWeight: 600 }}>{m.username}</span>
                       </ViewTransition>
                       <span
-                        className="win-chip"
-                        style={m.role === "ADMIN" ? { background: "var(--win-bg-selected)", color: "var(--win-accent)", borderColor: "var(--win-accent)", fontSize: 11, padding: "2px 8px" } : { fontSize: 11, padding: "2px 8px" }}
+                        className="md-chip"
+                        style={m.role === "ADMIN" ? { background: "var(--md-sys-color-secondary-container)", color: "var(--md-sys-color-primary)", borderColor: "var(--md-sys-color-primary)", fontSize: 11, padding: "2px 8px" } : { fontSize: 11, padding: "2px 8px" }}
                       >
                         {m.role === "ADMIN" ? "管理员" : "队员"}
                       </span>
                     </div>
-                    <div style={{ fontSize: 12, color: "var(--win-text-tertiary)" }}>
+                    <div style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)" }}>
                       加入于 {formatDateTime(m.createdAt)}
                     </div>
                   </div>
@@ -104,33 +104,33 @@ export default function MembersPage() {
                   <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
                     {infantry.length > 0 && (
                       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                        <span style={{ fontSize: 12, color: "var(--win-text-tertiary)", flexShrink: 0 }}>步兵</span>
+                        <span style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", flexShrink: 0 }}>步兵</span>
                         {infantry.map((a) => (
-                          <span key={a.id} className="win-chip win-chip-accent" style={{ fontSize: 12 }}>{a.name}</span>
+                          <span key={a.id} className="md-chip md-chip-selected" style={{ fontSize: 12 }}>{a.name}</span>
                         ))}
                       </div>
                     )}
                     {vehicle.length > 0 && (
                       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                        <span style={{ fontSize: 12, color: "var(--win-text-tertiary)", flexShrink: 0 }}>载具</span>
+                        <span style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", flexShrink: 0 }}>载具</span>
                         {vehicle.map((a) => (
-                          <span key={a.id} className="win-chip win-chip-accent" style={{ fontSize: 12 }}>{a.name}</span>
+                          <span key={a.id} className="md-chip md-chip-selected" style={{ fontSize: 12 }}>{a.name}</span>
                         ))}
                       </div>
                     )}
                     {m.duties.length > 0 && (
                       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                        <span style={{ fontSize: 12, color: "var(--win-text-tertiary)", flexShrink: 0 }}>职责</span>
+                        <span style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", flexShrink: 0 }}>职责</span>
                         {m.duties.map((d) => (
-                          <span key={d.id} className="win-chip win-chip-accent" style={{ fontSize: 12 }}>{d.name}</span>
+                          <span key={d.id} className="md-chip md-chip-selected" style={{ fontSize: 12 }}>{d.name}</span>
                         ))}
                       </div>
                     )}
                     {m.operators.length > 0 && (
                       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                        <span style={{ fontSize: 12, color: "var(--win-text-tertiary)", flexShrink: 0 }}>干员</span>
+                        <span style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", flexShrink: 0 }}>干员</span>
                         {m.operators.map((o) => (
-                          <span key={o.id} className="win-chip win-chip-accent" style={{ fontSize: 12 }}>{o.name}</span>
+                          <span key={o.id} className="md-chip md-chip-selected" style={{ fontSize: 12 }}>{o.name}</span>
                         ))}
                       </div>
                     )}

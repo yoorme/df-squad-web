@@ -209,7 +209,7 @@ export default function AdminTagsPage() {
       <div style={{ marginBottom: 12 }}><BackLink href="/admin" label="返回管理首页" /></div>
 
       <h1 style={{ fontSize: 24, fontWeight: 600, marginBottom: 4 }}>标签维护</h1>
-      <p style={{ fontSize: 13, color: "var(--win-text-secondary)", marginBottom: 24 }}>
+      <p style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)", marginBottom: 24 }}>
         管理能力、职责、干员、赛事性质、赛事名称、分队性质、赛事地图等标签 · 拖拽手柄调整展示顺序 · 禁用后不可新用，已使用的不受影响
       </p>
 
@@ -225,7 +225,7 @@ export default function AdminTagsPage() {
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
         <h2 style={{ fontSize: 16, fontWeight: 600 }}>{TAG_META[activeType].label}列表（{items.length}）</h2>
-        <button className="win-btn win-btn-primary" onClick={openCreate}>
+        <button className="md-btn md-btn-filled" onClick={openCreate}>
           + 新增
         </button>
       </div>
@@ -236,11 +236,11 @@ export default function AdminTagsPage() {
       ) : error && !data ? (
         <ErrorState message={error.message || "加载失败"} onRetry={() => mutate()} />
       ) : items.length === 0 ? (
-        <div className="win-card" style={{ overflow: "hidden" }}>
+        <div className="md-card" style={{ overflow: "hidden" }}>
           <Empty text="暂无标签" />
         </div>
       ) : (
-        <div className="win-card" style={{ overflow: "hidden" }}>
+        <div className="md-card" style={{ overflow: "hidden" }}>
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
@@ -269,8 +269,8 @@ export default function AdminTagsPage() {
         title={`${form?.mode === "edit" ? "编辑" : "新增"}${TAG_META[activeType].label}`}
         footer={
           <>
-            <button className="win-btn" onClick={() => setForm(null)}>取消</button>
-            <button className="win-btn win-btn-primary" onClick={handleSubmit}>
+            <button className="md-btn" onClick={() => setForm(null)}>取消</button>
+            <button className="md-btn md-btn-filled" onClick={handleSubmit}>
               {form?.mode === "edit" ? "保存" : "创建"}
             </button>
           </>
@@ -278,13 +278,13 @@ export default function AdminTagsPage() {
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div>
-            <label className="win-label">名称</label>
-            <input className="win-input" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+            <label className="md-label">名称</label>
+            <input className="md-input" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
           </div>
           {TAG_META[activeType].hasCategory && (
             <div>
-              <label className="win-label">方向</label>
-              <select className="win-input" value={category} onChange={(e) => setCategory(e.target.value as "INFANTRY" | "VEHICLE")}>
+              <label className="md-label">方向</label>
+              <select className="md-input" value={category} onChange={(e) => setCategory(e.target.value as "INFANTRY" | "VEHICLE")}>
                 <option value="INFANTRY">步兵方向</option>
                 <option value="VEHICLE">载具方向</option>
               </select>
@@ -292,12 +292,12 @@ export default function AdminTagsPage() {
           )}
           {TAG_META[activeType].hasFaction && (
             <div>
-              <label className="win-label">阵营（可选）</label>
-              <input className="win-input" value={faction} onChange={(e) => setFaction(e.target.value)} placeholder="如：攻方" />
+              <label className="md-label">阵营（可选）</label>
+              <input className="md-input" value={faction} onChange={(e) => setFaction(e.target.value)} placeholder="如：攻方" />
             </div>
           )}
           {form?.mode === "edit" && form.target.usedCount > 0 && (
-            <div style={{ padding: 12, background: "var(--win-bg-hover)", borderRadius: 8, fontSize: 13, color: "var(--win-text-secondary)" }}>
+            <div style={{ padding: 12, background: "var(--md-sys-state-layer-hover)", borderRadius: 8, fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>
               该标签已被使用 {form.target.usedCount} 次。修改名称后，所有引用处将自动同步显示新名称（按 ID 关联）。
             </div>
           )}
@@ -331,9 +331,9 @@ function SortableTagRow({
         justifyContent: "space-between",
         alignItems: "center",
         padding: "12px 16px",
-        borderBottom: isLast ? "none" : "1px solid var(--win-border)",
+        borderBottom: isLast ? "none" : "1px solid var(--md-sys-color-outline-variant)",
         opacity: item.disabled ? 0.6 : 1,
-        background: isDragging ? "var(--win-bg-selected)" : undefined,
+        background: isDragging ? "var(--md-sys-color-secondary-container)" : undefined,
         transform: CSS.Transform.toString(transform),
         transition,
         zIndex: isDragging ? 10 : undefined,
@@ -346,7 +346,7 @@ function SortableTagRow({
           {...listeners}
           style={{
             cursor: "grab",
-            color: "var(--win-text-tertiary)",
+            color: "var(--md-sys-color-on-surface-muted)",
             flexShrink: 0,
             display: "inline-flex",
             alignItems: "center",
@@ -361,37 +361,37 @@ function SortableTagRow({
           {item.name}
         </span>
         {item.category && (
-          <span className="win-chip" style={{ fontSize: 11 }}>
+          <span className="md-chip" style={{ fontSize: 11 }}>
             {item.category === "INFANTRY" ? "步兵" : "载具"}
           </span>
         )}
         {item.disabled && (
-          <span className="win-chip" style={{ fontSize: 11, background: "rgba(209,52,56,0.1)", color: "var(--win-danger)", borderColor: "var(--win-danger)" }}>
+          <span className="md-chip" style={{ fontSize: 11, background: "rgba(209,52,56,0.1)", color: "var(--md-sys-color-error)", borderColor: "var(--md-sys-color-error)" }}>
             已禁用
           </span>
         )}
-        <span style={{ fontSize: 11, color: "var(--win-text-tertiary)" }}>
+        <span style={{ fontSize: 11, color: "var(--md-sys-color-on-surface-muted)" }}>
           已使用 {item.usedCount}
         </span>
       </div>
       <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
         <button
-          className="win-btn"
+          className="md-btn"
           style={{ fontSize: 12, padding: "4px 10px", minHeight: 26 }}
           onClick={onEdit}
         >
           编辑
         </button>
         <button
-          className="win-btn"
-          style={{ fontSize: 12, padding: "4px 10px", minHeight: 26, color: item.disabled ? "var(--win-success)" : "var(--win-warning)" }}
+          className="md-btn"
+          style={{ fontSize: 12, padding: "4px 10px", minHeight: 26, color: item.disabled ? "var(--md-sys-color-success)" : "var(--md-sys-color-warning)" }}
           onClick={onToggleDisable}
         >
           {item.disabled ? "启用" : "禁用"}
         </button>
         <button
-          className="win-btn"
-          style={{ fontSize: 12, padding: "4px 10px", minHeight: 26, color: "var(--win-danger)" }}
+          className="md-btn"
+          style={{ fontSize: 12, padding: "4px 10px", minHeight: 26, color: "var(--md-sys-color-error)" }}
           onClick={onDelete}
         >
           删除

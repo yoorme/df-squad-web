@@ -112,7 +112,7 @@ export function Modal({ open, onClose, title, children, footer, maxWidth = "540p
   // Portal 到 body：避免被父级 overflow/transform/stacking context 裁剪或遮挡
   return createPortal(
     <div
-      className="win-modal-backdrop"
+      className="md-modal-backdrop"
       style={closing ? { animation: "md-scrim-out 200ms ease both" } : undefined}
       onClick={onClose}
     >
@@ -122,7 +122,7 @@ export function Modal({ open, onClose, title, children, footer, maxWidth = "540p
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="win-modal flex flex-col"
+        className="md-modal flex flex-col"
         style={{
           maxWidth,
           outline: "none",
@@ -192,11 +192,11 @@ export function Confirm({
       maxWidth="420px"
       footer={
         <>
-          <button className="win-btn win-btn-text" onClick={onCancel}>
+          <button className="md-btn md-btn-text" onClick={onCancel}>
             {cancelText}
           </button>
           <button
-            className={danger ? "win-btn win-btn-danger" : "win-btn win-btn-primary"}
+            className={danger ? "md-btn md-btn-error" : "md-btn md-btn-filled"}
             onClick={onConfirm}
           >
             {confirmText}

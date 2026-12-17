@@ -62,7 +62,7 @@ export function NavLink({ href, label, icon, badge, variant }: NavLinkProps) {
       )}
       {!!badge && badge > 0 && (
         <span
-          className="win-badge-count"
+          className="md-badge-count"
           style={
             variant === "rail"
               ? { position: "absolute", top: 6, right: 14 }

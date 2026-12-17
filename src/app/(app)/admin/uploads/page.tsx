@@ -96,18 +96,18 @@ export default function AdminUploadsPage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 600, marginBottom: 4 }}>上传文件管理</h1>
-          <p style={{ fontSize: 13, color: "var(--win-text-secondary)" }}>
+          <p style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>
             共 {files.length} 个文件（{formatSize(totalSize)}）｜临时残留 {tmpFiles.length}（{formatSize(tmpSize)}）｜未引用 {orphanFiles.length}（{formatSize(orphanSize)}）｜已引用 {referencedFiles.length}
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {tmpFiles.length > 0 && (
-            <button className="win-btn" onClick={() => handleClean("tmp")} disabled={cleaning} style={{ fontSize: 12 }}>
+            <button className="md-btn" onClick={() => handleClean("tmp")} disabled={cleaning} style={{ fontSize: 12 }}>
               {cleaning ? "清理中..." : `清理临时残留（${tmpFiles.length}）`}
             </button>
           )}
           <button
-            className="win-btn"
+            className="md-btn"
             onClick={() => handleClean("orphans")}
             disabled={cleaning || (tmpFiles.length + orphanFiles.length) === 0}
             style={{ fontSize: 12 }}
@@ -115,10 +115,10 @@ export default function AdminUploadsPage() {
             清理未引用（{tmpFiles.length + orphanFiles.length}）
           </button>
           <button
-            className="win-btn"
+            className="md-btn"
             onClick={() => handleClean("all")}
             disabled={cleaning || (referencedFiles.length + orphanFiles.length) === 0}
-            style={{ fontSize: 12, color: "var(--win-danger)" }}
+            style={{ fontSize: 12, color: "var(--md-sys-color-error)" }}
           >
             删除全部正式
           </button>
@@ -132,7 +132,7 @@ export default function AdminUploadsPage() {
       ) : files.length === 0 ? (
         <Empty text="暂无上传文件" />
       ) : (
-        <div className="win-card" style={{ padding: 16 }}>
+        <div className="md-card" style={{ padding: 16 }}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: 12 }}>
             {files.map((file) => (
               <div
@@ -142,8 +142,8 @@ export default function AdminUploadsPage() {
                   borderRadius: 6,
                   overflow: "hidden",
                   border: `1px solid ${
-                    file.tmp ? "var(--win-warning)" :
-                    file.referenced ? "var(--win-border)" : "var(--win-warning)"
+                    file.tmp ? "var(--md-sys-color-warning)" :
+                    file.referenced ? "var(--md-sys-color-outline-variant)" : "var(--md-sys-color-warning)"
                   }`,
                   aspectRatio: "1",
                 }}

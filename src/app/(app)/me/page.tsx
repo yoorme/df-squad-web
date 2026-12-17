@@ -161,39 +161,39 @@ export default function MePage() {
       <PageHeader title="我的" description="管理你的个人信息" />
 
       {/* 账号信息卡片 */}
-      <section className="win-card win-reveal" style={{ padding: 20 }}>
+      <section className="md-card md-reveal" style={{ padding: 20 }}>
         <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 16 }}>账号信息</h2>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {/* 用户名 */}
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ width: 80, fontSize: 13, color: "var(--win-text-secondary)" }}>用户名</span>
-            <span style={{ fontSize: 14, color: "var(--win-text-tertiary)" }}>{info.username}</span>
+            <span style={{ width: 80, fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>用户名</span>
+            <span style={{ fontSize: 14, color: "var(--md-sys-color-on-surface-muted)" }}>{info.username}</span>
           </div>
 
           {/* 昵称 */}
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ width: 80, fontSize: 13, color: "var(--win-text-secondary)" }}>昵称</span>
+            <span style={{ width: 80, fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>昵称</span>
             {editingNickname ? (
               <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1 }}>
                 <div className="md-field-group" style={{ flex: 1, maxWidth: 320 }}>
                   {!!info.teamPrefix && <span className="md-field-prefix">{info.teamPrefix}</span>}
                   <input
-                    className="win-input"
+                    className="md-input"
                     aria-label="昵称"
                     value={tempNickname}
                     onChange={(e) => setTempNickname(e.target.value)}
                     autoFocus
                   />
                 </div>
-                <button className="win-btn win-btn-primary win-btn-sm" onClick={handleSaveNickname} disabled={loading}>保存</button>
-                <button className="win-btn win-btn-text win-btn-sm" onClick={() => setEditingNickname(false)}>取消</button>
+                <button className="md-btn md-btn-filled md-btn-sm" onClick={handleSaveNickname} disabled={loading}>保存</button>
+                <button className="md-btn md-btn-text md-btn-sm" onClick={() => setEditingNickname(false)}>取消</button>
               </div>
             ) : (
               <>
                 <span style={{ fontSize: 14 }}>{info.nickname}</span>
                 <button
-                  className="win-btn"
+                  className="md-btn"
                   style={{ padding: "4px 10px", minHeight: 28, fontSize: 12 }}
                   onClick={() => { setTempNickname(info.nickname); setEditingNickname(true); }}
                 >
@@ -205,10 +205,10 @@ export default function MePage() {
 
           {/* 角色 */}
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ width: 80, fontSize: 13, color: "var(--win-text-secondary)" }}>角色</span>
+            <span style={{ width: 80, fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>角色</span>
             <span
-              className="win-chip"
-              style={info.role === "ADMIN" ? { background: "var(--win-bg-selected)", color: "var(--win-accent)", borderColor: "var(--win-accent)" } : {}}
+              className="md-chip"
+              style={info.role === "ADMIN" ? { background: "var(--md-sys-color-secondary-container)", color: "var(--md-sys-color-primary)", borderColor: "var(--md-sys-color-primary)" } : {}}
             >
               {info.role === "ADMIN" ? "管理员" : "队员"}
             </span>
@@ -216,8 +216,8 @@ export default function MePage() {
 
           {/* 注册时间 */}
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ width: 80, fontSize: 13, color: "var(--win-text-secondary)" }}>注册时间</span>
-            <span style={{ fontSize: 14, color: "var(--win-text-secondary)" }}>
+            <span style={{ width: 80, fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>注册时间</span>
+            <span style={{ fontSize: 14, color: "var(--md-sys-color-on-surface-variant)" }}>
               {new Date(info.createdAt).toLocaleString("zh-CN")}
             </span>
           </div>
@@ -225,44 +225,44 @@ export default function MePage() {
       </section>
 
       {/* 修改密码 */}
-      <section className="win-card" style={{ padding: 20 }}>
+      <section className="md-card" style={{ padding: 20 }}>
         <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 16 }}>修改密码</h2>
         {editingPassword ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 400 }}>
             <div>
-              <label className="win-label">原密码</label>
-              <input className="win-input" type="password" value={oldPwd} onChange={(e) => setOldPwd(e.target.value)} />
+              <label className="md-label">原密码</label>
+              <input className="md-input" type="password" value={oldPwd} onChange={(e) => setOldPwd(e.target.value)} />
             </div>
             <div>
-              <label className="win-label">新密码</label>
-              <input className="win-input" type="password" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} />
+              <label className="md-label">新密码</label>
+              <input className="md-input" type="password" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} />
             </div>
             <div>
-              <label className="win-label">确认新密码</label>
-              <input className="win-input" type="password" value={confirmPwd} onChange={(e) => setConfirmPwd(e.target.value)} />
+              <label className="md-label">确认新密码</label>
+              <input className="md-input" type="password" value={confirmPwd} onChange={(e) => setConfirmPwd(e.target.value)} />
             </div>
             <div style={{ display: "flex", gap: 8 }}>
-              <button className="win-btn win-btn-primary" onClick={handleSavePassword} disabled={loading}>保存</button>
-              <button className="win-btn" onClick={() => { setEditingPassword(false); setOldPwd(""); setNewPwd(""); setConfirmPwd(""); }}>取消</button>
+              <button className="md-btn md-btn-filled" onClick={handleSavePassword} disabled={loading}>保存</button>
+              <button className="md-btn" onClick={() => { setEditingPassword(false); setOldPwd(""); setNewPwd(""); setConfirmPwd(""); }}>取消</button>
             </div>
           </div>
         ) : (
-          <button className="win-btn win-btn-secondary" onClick={() => setEditingPassword(true)}>修改密码</button>
+          <button className="md-btn md-btn-outlined" onClick={() => setEditingPassword(true)}>修改密码</button>
         )}
       </section>
 
       {/* 能力 */}
-      <section className="win-card" style={{ padding: 20 }}>
+      <section className="md-card" style={{ padding: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
           <h2 style={{ fontSize: 16, fontWeight: 600 }}>能力</h2>
           {editingAbilities ? (
             <div style={{ display: "flex", gap: 8 }}>
-              <button className="win-btn win-btn-primary" onClick={handleSaveAbilities} disabled={loading}>保存</button>
-              <button className="win-btn" onClick={() => setEditingAbilities(false)}>取消</button>
+              <button className="md-btn md-btn-filled" onClick={handleSaveAbilities} disabled={loading}>保存</button>
+              <button className="md-btn" onClick={() => setEditingAbilities(false)}>取消</button>
             </div>
           ) : (
             <button
-              className="win-btn"
+              className="md-btn"
               style={{ padding: "4px 10px", minHeight: 28, fontSize: 12 }}
               onClick={() => { setTempAbilityIds(myAbilityIds); setEditingAbilities(true); }}
             >
@@ -274,14 +274,14 @@ export default function MePage() {
         {editingAbilities ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8, color: "var(--win-text-secondary)" }}>步兵方向</div>
+              <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8, color: "var(--md-sys-color-on-surface-variant)" }}>步兵方向</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {infantryAbilities.map((a) => {
                   const selected = tempAbilityIds.includes(a.id);
                   return (
                     <button
                       key={a.id}
-                      className={`win-chip ${selected ? "win-chip-accent" : ""}`}
+                      className={`md-chip ${selected ? "md-chip-selected" : ""}`}
                       style={{ cursor: "pointer", userSelect: "none" }}
                       onClick={() => {
                         setTempAbilityIds((prev) =>
@@ -296,14 +296,14 @@ export default function MePage() {
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8, color: "var(--win-text-secondary)" }}>载具方向</div>
+              <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8, color: "var(--md-sys-color-on-surface-variant)" }}>载具方向</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {vehicleAbilities.map((a) => {
                   const selected = tempAbilityIds.includes(a.id);
                   return (
                     <button
                       key={a.id}
-                      className={`win-chip ${selected ? "win-chip-accent" : ""}`}
+                      className={`md-chip ${selected ? "md-chip-selected" : ""}`}
                       style={{ cursor: "pointer", userSelect: "none" }}
                       onClick={() => {
                         setTempAbilityIds((prev) =>
@@ -321,25 +321,25 @@ export default function MePage() {
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div>
-              <div style={{ fontSize: 12, color: "var(--win-text-tertiary)", marginBottom: 6 }}>步兵方向</div>
+              <div style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", marginBottom: 6 }}>步兵方向</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                 {info.abilities.filter((a) => a.category === "INFANTRY").length === 0 ? (
-                  <span style={{ fontSize: 13, color: "var(--win-text-tertiary)" }}>未设置</span>
+                  <span style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-muted)" }}>未设置</span>
                 ) : (
                   info.abilities.filter((a) => a.category === "INFANTRY").map((a) => (
-                    <span key={a.id} className="win-chip win-chip-accent">{a.name}</span>
+                    <span key={a.id} className="md-chip md-chip-selected">{a.name}</span>
                   ))
                 )}
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 12, color: "var(--win-text-tertiary)", marginBottom: 6 }}>载具方向</div>
+              <div style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", marginBottom: 6 }}>载具方向</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                 {info.abilities.filter((a) => a.category === "VEHICLE").length === 0 ? (
-                  <span style={{ fontSize: 13, color: "var(--win-text-tertiary)" }}>未设置</span>
+                  <span style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-muted)" }}>未设置</span>
                 ) : (
                   info.abilities.filter((a) => a.category === "VEHICLE").map((a) => (
-                    <span key={a.id} className="win-chip win-chip-accent">{a.name}</span>
+                    <span key={a.id} className="md-chip md-chip-selected">{a.name}</span>
                   ))
                 )}
               </div>
@@ -349,17 +349,17 @@ export default function MePage() {
       </section>
 
       {/* 职责 */}
-      <section className="win-card" style={{ padding: 20 }}>
+      <section className="md-card" style={{ padding: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
           <h2 style={{ fontSize: 16, fontWeight: 600 }}>职责</h2>
           {editingDuties ? (
             <div style={{ display: "flex", gap: 8 }}>
-              <button className="win-btn win-btn-primary" onClick={handleSaveDuties} disabled={loading}>保存</button>
-              <button className="win-btn" onClick={() => setEditingDuties(false)}>取消</button>
+              <button className="md-btn md-btn-filled" onClick={handleSaveDuties} disabled={loading}>保存</button>
+              <button className="md-btn" onClick={() => setEditingDuties(false)}>取消</button>
             </div>
           ) : (
             <button
-              className="win-btn"
+              className="md-btn"
               style={{ padding: "4px 10px", minHeight: 28, fontSize: 12 }}
               onClick={() => { setTempDutyIds(myDutyIds); setEditingDuties(true); }}
             >
@@ -374,7 +374,7 @@ export default function MePage() {
               return (
                 <button
                   key={d.id}
-                  className={`win-chip ${selected ? "win-chip-accent" : ""}`}
+                  className={`md-chip ${selected ? "md-chip-selected" : ""}`}
                   style={{ cursor: "pointer", userSelect: "none" }}
                   onClick={() => {
                     setTempDutyIds((prev) =>
@@ -390,10 +390,10 @@ export default function MePage() {
         ) : (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {info.duties.length === 0 ? (
-              <span style={{ fontSize: 13, color: "var(--win-text-tertiary)" }}>未设置</span>
+              <span style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-muted)" }}>未设置</span>
             ) : (
               info.duties.map((d) => (
-                <span key={d.id} className="win-chip win-chip-accent">{d.name}</span>
+                <span key={d.id} className="md-chip md-chip-selected">{d.name}</span>
               ))
             )}
           </div>
@@ -401,17 +401,17 @@ export default function MePage() {
       </section>
 
       {/* 擅长干员 */}
-      <section className="win-card" style={{ padding: 20 }}>
+      <section className="md-card" style={{ padding: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
           <h2 style={{ fontSize: 16, fontWeight: 600 }}>擅长干员</h2>
           {editingOperators ? (
             <div style={{ display: "flex", gap: 8 }}>
-              <button className="win-btn win-btn-primary" onClick={handleSaveOperators} disabled={loading}>保存</button>
-              <button className="win-btn" onClick={() => setEditingOperators(false)}>取消</button>
+              <button className="md-btn md-btn-filled" onClick={handleSaveOperators} disabled={loading}>保存</button>
+              <button className="md-btn" onClick={() => setEditingOperators(false)}>取消</button>
             </div>
           ) : (
             <button
-              className="win-btn"
+              className="md-btn"
               style={{ padding: "4px 10px", minHeight: 28, fontSize: 12 }}
               onClick={() => { setTempOperatorIds(myOperatorIds); setEditingOperators(true); }}
             >
@@ -426,7 +426,7 @@ export default function MePage() {
               return (
                 <button
                   key={o.id}
-                  className={`win-chip ${selected ? "win-chip-accent" : ""}`}
+                  className={`md-chip ${selected ? "md-chip-selected" : ""}`}
                   style={{ cursor: "pointer", userSelect: "none" }}
                   onClick={() => {
                     setTempOperatorIds((prev) =>
@@ -442,10 +442,10 @@ export default function MePage() {
         ) : (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {info.operators.length === 0 ? (
-              <span style={{ fontSize: 13, color: "var(--win-text-tertiary)" }}>未设置</span>
+              <span style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-muted)" }}>未设置</span>
             ) : (
               info.operators.map((o) => (
-                <span key={o.id} className="win-chip win-chip-accent">{o.name}</span>
+                <span key={o.id} className="md-chip md-chip-selected">{o.name}</span>
               ))
             )}
           </div>
@@ -454,7 +454,7 @@ export default function MePage() {
 
       {/* 退出登录 */}
       <div style={{ marginTop: 8 }}>
-        <button className="win-btn win-btn-secondary" onClick={handleLogout} style={{ color: "var(--win-danger)" }}>
+        <button className="md-btn md-btn-outlined" onClick={handleLogout} style={{ color: "var(--md-sys-color-error)" }}>
           退出登录
         </button>
       </div>

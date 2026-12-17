@@ -90,16 +90,16 @@ export default function EventsPage() {
 
 function EventCard({ event }: { event: EventListItem }) {
   const natureColors: Record<string, string> = {
-    正赛: "var(--win-danger)",
-    训练赛: "var(--win-accent)",
-    娱乐赛: "var(--win-success)",
-    其他: "var(--win-text-tertiary)",
+    正赛: "var(--md-sys-color-error)",
+    训练赛: "var(--md-sys-color-primary)",
+    娱乐赛: "var(--md-sys-color-success)",
+    其他: "var(--md-sys-color-on-surface-muted)",
   };
 
   return (
     <Link
       href={`/events/${event.id}`}
-      className="win-card win-reveal"
+      className="md-card md-reveal"
       transitionTypes={["nav-forward"]}
       style={{
         padding: 20,
@@ -115,37 +115,37 @@ function EventCard({ event }: { event: EventListItem }) {
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
             {/* 未读红点：仅即将进行的未读赛事展示，点击进入详情即确认收到 */}
             {event.status === "UPCOMING" && !event.isRead && (
-              <span style={{ width: 8, height: 8, background: "var(--win-danger)", borderRadius: "50%", flexShrink: 0 }} />
+              <span style={{ width: 8, height: 8, background: "var(--md-sys-color-error)", borderRadius: "50%", flexShrink: 0 }} />
             )}
             <span
-              className="win-chip"
+              className="md-chip"
               style={{
                 background: "transparent",
-                borderColor: natureColors[event.nature.name] || "var(--win-border-strong)",
-                color: natureColors[event.nature.name] || "var(--win-text-secondary)",
+                borderColor: natureColors[event.nature.name] || "var(--md-sys-color-outline)",
+                color: natureColors[event.nature.name] || "var(--md-sys-color-on-surface-variant)",
                 fontSize: 11,
               }}
             >
               {event.nature.name}
             </span>
             {(event.name || event.customName) && (
-              <span className="win-chip" style={{ fontSize: 11 }}>{event.name?.name ?? event.customName}</span>
+              <span className="md-chip" style={{ fontSize: 11 }}>{event.name?.name ?? event.customName}</span>
             )}
             {event.map && (
-              <span className="win-chip" style={{ fontSize: 11 }}>{event.map.name}</span>
+              <span className="md-chip" style={{ fontSize: 11 }}>{event.map.name}</span>
             )}
             {event.format && (
-              <span className="win-chip" style={{ fontSize: 11, background: "var(--win-bg-selected)", color: "var(--win-accent)", borderColor: "var(--win-accent)" }}>
+              <span className="md-chip" style={{ fontSize: 11, background: "var(--md-sys-color-secondary-container)", color: "var(--md-sys-color-primary)", borderColor: "var(--md-sys-color-primary)" }}>
                 {event.format}
               </span>
             )}
             {event.status === "ARCHIVED" && (
-              <span className="win-chip" style={{ fontSize: 11, background: "var(--win-bg-pressed)", color: "var(--win-text-tertiary)" }}>
+              <span className="md-chip" style={{ fontSize: 11, background: "var(--md-sys-state-layer-pressed)", color: "var(--md-sys-color-on-surface-muted)" }}>
                 已结束
               </span>
             )}
             {event.myRegistration && (
-              <span className="win-chip" style={{ fontSize: 11, background: "var(--win-bg-selected)", color: "var(--win-accent)", borderColor: "var(--win-accent)" }}>
+              <span className="md-chip" style={{ fontSize: 11, background: "var(--md-sys-color-secondary-container)", color: "var(--md-sys-color-primary)", borderColor: "var(--md-sys-color-primary)" }}>
                 {event.myRegistration.isSubstitute ? "替补中" : "已报名"}
               </span>
             )}
@@ -153,7 +153,7 @@ function EventCard({ event }: { event: EventListItem }) {
           <ViewTransition name={`event-title-${event.id}`} share="md-shared-morph">
             <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>{event.title}</h3>
           </ViewTransition>
-          <div style={{ fontSize: 13, color: "var(--win-text-secondary)" }}>
+          <div style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>
             {formatDateTime(event.eventTime)}
           </div>
         </div>
@@ -162,24 +162,24 @@ function EventCard({ event }: { event: EventListItem }) {
 
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", fontSize: 13 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-          <span style={{ color: "var(--win-text-tertiary)" }}>报名</span>
-          <span style={{ fontWeight: 600, color: event.totalRegistered >= event.requiredCount ? "var(--win-success)" : "var(--win-text)" }}>
+          <span style={{ color: "var(--md-sys-color-on-surface-muted)" }}>报名</span>
+          <span style={{ fontWeight: 600, color: event.totalRegistered >= event.requiredCount ? "var(--md-sys-color-success)" : "var(--md-sys-color-on-surface)" }}>
             {event.totalRegistered}
           </span>
-          <span style={{ color: "var(--win-text-tertiary)" }}>/{event.requiredCount}</span>
+          <span style={{ color: "var(--md-sys-color-on-surface-muted)" }}>/{event.requiredCount}</span>
         </div>
         {event.totalSubstitutes > 0 && (
           <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-            <span style={{ color: "var(--win-text-tertiary)" }}>替补</span>
+            <span style={{ color: "var(--md-sys-color-on-surface-muted)" }}>替补</span>
             <span style={{ fontWeight: 600 }}>{event.totalSubstitutes}</span>
           </div>
         )}
-        <div style={{ color: "var(--win-text-secondary)" }}>
+        <div style={{ color: "var(--md-sys-color-on-surface-variant)" }}>
           分队：
           {event.squads.map((s, i) => (
             <span key={s.id}>
-              {i > 0 && <span style={{ color: "var(--win-text-tertiary)" }}>、</span>}
-              <span style={{ color: s.registeredCount >= s.capacity ? "var(--win-success)" : "var(--win-text)" }}>
+              {i > 0 && <span style={{ color: "var(--md-sys-color-on-surface-muted)" }}>、</span>}
+              <span style={{ color: s.registeredCount >= s.capacity ? "var(--md-sys-color-success)" : "var(--md-sys-color-on-surface)" }}>
                 {s.registeredCount}/{s.capacity}
               </span>
             </span>

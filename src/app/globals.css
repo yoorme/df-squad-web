@@ -9,8 +9,7 @@
    · 高度：level 0-5（叠加色调 + 阴影）
    · 动效：emphasized / standard 缓动曲线 + M3 时长令牌
    · 深色模式：跟随系统 prefers-color-scheme
-   · 兼容层：原有 --win-* 变量与 win-* 类名保留为别名，语义直接指向 M3 令牌，
-     存量页面无需改动即可获得 M3 外观；新代码请直接使用 --md-sys-* 令牌
+   · 命名：一律使用 M3 语义（--md-sys-* 令牌 / md-* 类名），已无旧版 win-* 别名
    ============================================================================ */
 
 /* ============ 1. 设计令牌 ============ */
@@ -108,41 +107,12 @@
   --md-sys-state-pressed-opacity: 0.1;
   --md-sys-state-dragged-opacity: 0.16;
 
-  /* ======== 兼容别名：旧 --win-* → M3 语义 ======== */
-  --win-accent: var(--md-sys-color-primary);
-  --win-accent-hover: color-mix(in srgb, var(--md-sys-color-primary) 92%, var(--md-sys-color-on-primary));
-  --win-accent-pressed: color-mix(in srgb, var(--md-sys-color-primary) 84%, var(--md-sys-color-on-primary));
-  --win-accent-light: var(--md-sys-color-inverse-primary);
-
-  --win-bg: var(--md-sys-color-background);
-  --win-bg-card: color-mix(in srgb, var(--md-sys-color-surface-container-low) 86%, transparent);
-  --win-bg-card-solid: var(--md-sys-color-surface-container-low);
-  --win-bg-sidebar: color-mix(in srgb, var(--md-sys-color-surface-container) 88%, transparent);
-  --win-bg-hover: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
-  --win-bg-pressed: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
-  --win-bg-selected: var(--md-sys-color-secondary-container);
-
-  --win-border: var(--md-sys-color-outline-variant);
-  --win-border-strong: var(--md-sys-color-outline);
-  --win-card-stroke: color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
-
-  --win-text: var(--md-sys-color-on-surface);
-  --win-text-secondary: var(--md-sys-color-on-surface-variant);
-  --win-text-tertiary: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 72%, transparent);
-  --win-text-on-accent: var(--md-sys-color-on-primary);
-
-  --win-success: var(--md-sys-color-success);
-  --win-warning: var(--md-sys-color-warning);
-  --win-danger: var(--md-sys-color-error);
-  --win-danger-hover: color-mix(in srgb, var(--md-sys-color-error) 88%, var(--md-sys-color-on-error));
-
-  --win-shadow-card: var(--md-sys-elevation-level1);
-  --win-shadow-flyout: var(--md-sys-elevation-level3);
-
-  --win-radius-sm: var(--md-sys-shape-corner-extra-small);
-  --win-radius: var(--md-sys-shape-corner-medium);
-  --win-radius-lg: var(--md-sys-shape-corner-extra-large);
-  --win-gap: 16px;
+  /* ---- 派生令牌（M3 角色之外的便捷语义，基于上述角色推导） ---- */
+  --md-sys-color-on-surface-muted: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 72%, transparent);
+  --md-sys-state-layer-hover: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  --md-sys-state-layer-pressed: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+  --md-sys-state-layer-primary-hover: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+  --md-sys-state-layer-primary-pressed: color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -189,33 +159,11 @@
     --md-sys-color-inverse-surface: #e5e1e6;
     --md-sys-color-inverse-on-surface: #303034;
     --md-sys-color-inverse-primary: #1a73e8;
-
-    --win-bg-hover: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
-    --win-bg-pressed: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
   }
 }
 
-/* ---- Tailwind v4 主题映射（保留 win-* 工具类，新增 md-* 工具类） ---- */
+/* ---- Tailwind v4 主题映射：所有工具类直接使用 M3 色彩角色 ---- */
 @theme inline {
-  --color-win-accent: var(--md-sys-color-primary);
-  --color-win-accent-hover: var(--win-accent-hover);
-  --color-win-accent-pressed: var(--win-accent-pressed);
-  --color-win-bg: var(--md-sys-color-surface);
-  --color-win-card: var(--win-bg-card);
-  --color-win-card-solid: var(--md-sys-color-surface-container-low);
-  --color-win-sidebar: var(--win-bg-sidebar);
-  --color-win-hover: var(--win-bg-hover);
-  --color-win-pressed: var(--win-bg-pressed);
-  --color-win-selected: var(--md-sys-color-secondary-container);
-  --color-win-border: var(--md-sys-color-outline-variant);
-  --color-win-border-strong: var(--md-sys-color-outline);
-  --color-win-text: var(--md-sys-color-on-surface);
-  --color-win-text-secondary: var(--md-sys-color-on-surface-variant);
-  --color-win-text-tertiary: var(--win-text-tertiary);
-  --color-win-success: var(--md-sys-color-success);
-  --color-win-warning: var(--md-sys-color-warning);
-  --color-win-danger: var(--md-sys-color-error);
-
   --color-md-primary: var(--md-sys-color-primary);
   --color-md-on-primary: var(--md-sys-color-on-primary);
   --color-md-primary-container: var(--md-sys-color-primary-container);
@@ -302,7 +250,7 @@ body {
 }
 
 /* 卡片：M3 elevated card —— 12dp 圆角 + level1 高度 */
-.win-card {
+.md-card {
   background: var(--md-sys-color-surface-container-low);
   border: none;
   border-radius: var(--md-sys-shape-corner-medium);
@@ -312,15 +260,15 @@ body {
 }
 
 /* 可点击卡片：悬停提升到 level2（M3 elevation on hover） */
-a.win-card:hover,
-button.win-card:hover {
+a.md-card:hover,
+button.md-card:hover {
   box-shadow: var(--md-sys-elevation-level2);
 }
 
 /* 触摸按压反馈：按下时叠一层主色状态层。
    移动端没有 hover，这是点按卡片/列表项时最主要的即时反馈 */
-a.win-card:active,
-button.win-card:active,
+a.md-card:active,
+button.md-card:active,
 .md-list-item:active {
   background: color-mix(
     in srgb,
@@ -349,7 +297,7 @@ button.win-card:active,
 
 /* ============ 4. 按钮（M3 common button） ============ */
 /* 基类默认 = M3 tonal button（次级填充） */
-.win-btn {
+.md-btn {
   --md-btn-container: var(--md-sys-color-secondary-container);
   --md-btn-label: var(--md-sys-color-on-secondary-container);
   position: relative;
@@ -380,7 +328,7 @@ button.win-card:active,
 }
 
 /* 状态层：hover 8% / focus 10% / pressed 10%（M3 state layer） */
-.win-btn::before {
+.md-btn::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -390,41 +338,41 @@ button.win-card:active,
   transition: opacity var(--md-sys-motion-duration-short2)
     var(--md-sys-motion-easing-standard);
 }
-.win-btn:hover::before { opacity: var(--md-sys-state-hover-opacity); }
-.win-btn:focus-visible::before { opacity: var(--md-sys-state-focus-opacity); }
-.win-btn:active::before { opacity: var(--md-sys-state-pressed-opacity); }
-.win-btn:active { border-radius: var(--md-sys-shape-corner-full); }
-.win-btn:disabled {
+.md-btn:hover::before { opacity: var(--md-sys-state-hover-opacity); }
+.md-btn:focus-visible::before { opacity: var(--md-sys-state-focus-opacity); }
+.md-btn:active::before { opacity: var(--md-sys-state-pressed-opacity); }
+.md-btn:active { border-radius: var(--md-sys-shape-corner-full); }
+.md-btn:disabled {
   opacity: 0.38;
   cursor: not-allowed;
   box-shadow: none;
 }
-.win-btn:disabled::before { opacity: 0; }
+.md-btn:disabled::before { opacity: 0; }
 
 /* 主按钮：M3 filled button */
-.win-btn-primary {
+.md-btn-filled {
   --md-btn-container: var(--md-sys-color-primary);
   --md-btn-label: var(--md-sys-color-on-primary);
   box-shadow: var(--md-sys-elevation-level0);
 }
-.win-btn-primary:hover { box-shadow: var(--md-sys-elevation-level1); }
+.md-btn-filled:hover { box-shadow: var(--md-sys-elevation-level1); }
 
 /* 次按钮：M3 outlined button */
-.win-btn-secondary {
+.md-btn-outlined {
   --md-btn-container: transparent;
   --md-btn-label: var(--md-sys-color-primary);
   border: 1px solid var(--md-sys-color-outline);
 }
 
 /* 危险按钮：M3 filled button（error 色） */
-.win-btn-danger {
+.md-btn-error {
   --md-btn-container: var(--md-sys-color-error);
   --md-btn-label: var(--md-sys-color-on-error);
   border: none;
 }
 
 /* 文本按钮：M3 text button */
-.win-btn-text {
+.md-btn-text {
   --md-btn-container: transparent;
   --md-btn-label: var(--md-sys-color-primary);
   padding: 0 12px;
@@ -432,7 +380,7 @@ button.win-card:active,
 }
 
 /* 小尺寸（紧凑场景）：M3 允许 32dp 高，标签用 label-medium */
-.win-btn-sm {
+.md-btn-sm {
   height: 32px;
   min-height: 32px;
   padding: 0 16px;
@@ -520,7 +468,7 @@ button.win-card:active,
 }
 
 /* ============ 5. 文本输入（M3 outlined text field） ============ */
-.win-input {
+.md-input {
   width: 100%;
   height: 48px;
   min-height: 48px;
@@ -536,20 +484,20 @@ button.win-card:active,
     border-color var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-standard),
     box-shadow var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-standard);
 }
-.win-input::placeholder { color: var(--md-sys-color-on-surface-variant); }
-.win-input:hover { border-color: var(--md-sys-color-on-surface); }
-.win-input:focus {
+.md-input::placeholder { color: var(--md-sys-color-on-surface-variant); }
+.md-input:hover { border-color: var(--md-sys-color-on-surface); }
+.md-input:focus {
   outline: none;
   border-color: var(--md-sys-color-primary);
   box-shadow: inset 0 0 0 1px var(--md-sys-color-primary);
 }
-.win-input:disabled {
+.md-input:disabled {
   border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent);
   color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
   cursor: not-allowed;
 }
-.win-input[aria-invalid="true"] {
+.md-input[aria-invalid="true"] {
   border-color: var(--md-sys-color-error);
   box-shadow: inset 0 0 0 1px var(--md-sys-color-error);
 }
@@ -575,7 +523,7 @@ button.win-card:active,
   font-size: 14px;
   user-select: none;
 }
-.md-field-group > .win-input {
+.md-field-group > .md-input {
   border-radius: 0 var(--md-sys-shape-corner-extra-small)
     var(--md-sys-shape-corner-extra-small) 0;
 }
@@ -601,12 +549,12 @@ button.win-card:active,
 .md-field-group:focus-within > .md-field-suffix {
   border-color: var(--md-sys-color-primary);
 }
-.md-field-group > .win-input:has(+ .md-field-suffix) {
+.md-field-group > .md-input:has(+ .md-field-suffix) {
   border-radius: var(--md-sys-shape-corner-extra-small) 0 0
     var(--md-sys-shape-corner-extra-small);
 }
 
-.win-textarea {
+.md-textarea {
   height: auto;
   min-height: 96px;
   padding: 12px 16px;
@@ -614,7 +562,7 @@ button.win-card:active,
   line-height: 1.6;
 }
 
-.win-label {
+.md-label {
   display: block;
   font-size: 12px;
   font-weight: 500;
@@ -662,7 +610,7 @@ button.win-card:active,
 }
 
 /* ============ 6. Chip（M3 assist / filter chip） ============ */
-.win-chip {
+.md-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -685,28 +633,28 @@ button.win-card:active,
 }
 
 /* 选中态：M3 filter chip selected —— secondary-container 填充 + 对勾位 */
-.win-chip-accent {
+.md-chip-selected {
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
   border-color: transparent;
 }
 
-.win-chip-removable { cursor: pointer; }
-.win-chip-removable:hover {
+.md-chip-removable { cursor: pointer; }
+.md-chip-removable:hover {
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
 }
 
-button.win-chip { cursor: pointer; }
-button.win-chip:hover {
+button.md-chip { cursor: pointer; }
+button.md-chip:hover {
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
 }
-button.win-chip.win-chip-accent:hover {
+button.md-chip.md-chip-selected:hover {
   background: color-mix(in srgb, var(--md-sys-color-on-secondary-container) 8%, var(--md-sys-color-secondary-container));
 }
 
 /* ============ 7. 导航（M3 navigation rail / bar + 活动指示器） ============ */
 /* 导航项：图标外有 56×32 的胶囊活动指示器（M3 active indicator） */
-.win-nav-item {
+.md-nav-item {
   position: relative;
   display: flex;
   align-items: center;
@@ -725,16 +673,16 @@ button.win-chip.win-chip-accent:hover {
     background-color var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-standard),
     color var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-standard);
 }
-.win-nav-item:hover {
+.md-nav-item:hover {
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
 }
-.win-nav-item.active {
+.md-nav-item.active {
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
   font-weight: 600;
 }
 /* 旧版左侧竖条在 M3 中由胶囊指示器取代 */
-.win-nav-item.active::before { content: none; }
+.md-nav-item.active::before { content: none; }
 
 /* 导航栏（Mobile navigation bar）项 */
 .md-navbar-item {
@@ -743,10 +691,11 @@ button.win-chip.win-chip-accent:hover {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
   min-width: 64px;
-  padding: 8px 0 12px;
-  border-radius: var(--md-sys-shape-corner-medium);
+  height: 56px;
+  padding: 0;
+  border-radius: var(--md-sys-shape-corner-full);
   color: var(--md-sys-color-on-surface-variant);
   font-size: 12px;
   font-weight: 500;
@@ -772,7 +721,7 @@ button.win-chip.win-chip-accent:hover {
    切换栏目时按 M3 emphasized 缓动滑到目标项，而不是各项独立闪现代替 */
 .app-navbar-pill {
   position: absolute;
-  top: 8px;
+  top: 6px;
   height: 32px;
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-secondary-container);
@@ -825,7 +774,7 @@ button.win-chip.win-chip-accent:hover {
 }
 
 /* ============ 9. 对话框（M3 basic dialog，28dp 圆角） ============ */
-.win-modal-backdrop {
+.md-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 50;
@@ -840,7 +789,7 @@ button.win-chip.win-chip-accent:hover {
     var(--md-sys-motion-easing-standard) both;
 }
 
-.win-modal {
+.md-modal {
   width: 100%;
   max-width: 540px;
   max-height: 90vh;
@@ -913,7 +862,7 @@ button.win-chip.win-chip-accent:hover {
 }
 
 /* ============ 11. 加载指示（M3 circular / linear progress + 骨架屏） ============ */
-.win-spinner {
+.md-spinner {
   display: inline-block;
   width: 24px;
   height: 24px;
@@ -991,7 +940,7 @@ button.win-chip.win-chip-accent:hover {
 }
 
 /* ============ 12. 徽标 ============ */
-.win-badge-dot {
+.md-badge-dot {
   position: absolute;
   top: 4px;
   right: 4px;
@@ -1001,7 +950,7 @@ button.win-chip.win-chip-accent:hover {
   border-radius: 50%;
 }
 
-.win-badge-count {
+.md-badge-count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1068,11 +1017,11 @@ button.win-chip.win-chip-accent:hover {
 }
 
 /* ============ 14. 悬停光效（保留，弱化为 M3 状态层强度） ============ */
-.win-reveal {
+.md-reveal {
   position: relative;
   overflow: hidden;
 }
-.win-reveal::after {
+.md-reveal::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1087,7 +1036,7 @@ button.win-chip.win-chip-accent:hover {
   transition: opacity var(--md-sys-motion-duration-medium1)
     var(--md-sys-motion-easing-standard);
 }
-.win-reveal:hover::after { opacity: 1; }
+.md-reveal:hover::after { opacity: 1; }
 
 /* ============ 15. Markdown 渲染样式 ============ */
 .markdown-body {
@@ -1356,7 +1305,8 @@ button.win-chip.win-chip-accent:hover {
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 16px 16px calc(104px + env(safe-area-inset-bottom, 0px));
+  /* 底部留白：悬浮底栏（12px 偏移 + 64px 高）+ 间距 + 手势区 */
+  padding: 16px 16px calc(100px + env(safe-area-inset-bottom, 0px));
 }
 
 /* M3 small top app bar（仅移动端；桌面由导航栏承担导航职责） */
@@ -1382,17 +1332,25 @@ button.win-chip.win-chip-accent:hover {
   border-bottom-color: transparent;
 }
 
+/* M3 Expressive 悬浮胶囊底栏（与安卓 App 一致）：
+   surfaceContainer 容器色 + 胶囊圆角 + 阴影；左右留白、避让手势区、宽屏限宽居中 */
 .app-navbar {
   display: flex;
   align-items: center;
   justify-content: space-around;
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 16px;
+  right: 16px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  margin: 0 auto;
+  max-width: 420px;
+  height: 64px;
+  padding: 0 6px;
   z-index: 40;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  border-top: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) 90%, transparent);
+  box-shadow: var(--md-sys-elevation-level2);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);
 }
 
 /* 导航项加载中的小指示器（useLinkStatus） */

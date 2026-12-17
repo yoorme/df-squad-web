@@ -69,12 +69,12 @@ export default function EventDetailPage() {
   if (error) {
     const status = (error as { status?: number }).status;
     if (status === 404) {
-      return <div className="win-card" style={{ padding: 40, textAlign: "center" }}>赛事不存在</div>;
+      return <div className="md-card" style={{ padding: 40, textAlign: "center" }}>赛事不存在</div>;
     }
     return <ErrorState message={error.message || "加载失败"} onRetry={() => mutate()} />;
   }
   if (!event) {
-    return <div className="win-card" style={{ padding: 40, textAlign: "center" }}>赛事不存在</div>;
+    return <div className="md-card" style={{ padding: 40, textAlign: "center" }}>赛事不存在</div>;
   }
 
   const isArchived = event.status === "ARCHIVED";
@@ -149,27 +149,27 @@ export default function EventDetailPage() {
       <BackLink href="/events" label="返回赛事列表" />
 
       {/* 赛事头部 */}
-      <div className="win-card" style={{ padding: 20 }}>
+      <div className="md-card" style={{ padding: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
           <div style={{ flex: 1, minWidth: 240 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
-              <span className="win-chip" style={{ fontSize: 11, borderColor: "var(--win-border-strong)" }}>{event.nature.name}</span>
+              <span className="md-chip" style={{ fontSize: 11, borderColor: "var(--md-sys-color-outline)" }}>{event.nature.name}</span>
               {(event.name || event.customName) && (
-                <span className="win-chip" style={{ fontSize: 11 }}>{event.name?.name ?? event.customName}</span>
+                <span className="md-chip" style={{ fontSize: 11 }}>{event.name?.name ?? event.customName}</span>
               )}
               {event.map && (
-                <span className="win-chip" style={{ fontSize: 11 }}>{event.map.name}</span>
+                <span className="md-chip" style={{ fontSize: 11 }}>{event.map.name}</span>
               )}
               {event.format && (
-                <span className="win-chip" style={{ fontSize: 11, background: "var(--win-bg-selected)", color: "var(--win-accent)", borderColor: "var(--win-accent)" }}>
+                <span className="md-chip" style={{ fontSize: 11, background: "var(--md-sys-color-secondary-container)", color: "var(--md-sys-color-primary)", borderColor: "var(--md-sys-color-primary)" }}>
                   {event.format}
                 </span>
               )}
               {isArchived && (
-                <span className="win-chip" style={{ fontSize: 11, background: "var(--win-bg-pressed)", color: "var(--win-text-tertiary)" }}>已结束</span>
+                <span className="md-chip" style={{ fontSize: 11, background: "var(--md-sys-state-layer-pressed)", color: "var(--md-sys-color-on-surface-muted)" }}>已结束</span>
               )}
               {myReg && (
-                <span className="win-chip" style={{ fontSize: 11, background: "var(--win-bg-selected)", color: "var(--win-accent)", borderColor: "var(--win-accent)" }}>
+                <span className="md-chip" style={{ fontSize: 11, background: "var(--md-sys-color-secondary-container)", color: "var(--md-sys-color-primary)", borderColor: "var(--md-sys-color-primary)" }}>
                   {myReg.isSubstitute ? "我·替补" : "我·已报名"}
                 </span>
               )}
@@ -177,21 +177,21 @@ export default function EventDetailPage() {
             <ViewTransition name={`event-title-${event.id}`} share="md-shared-morph">
               <h1 style={{ fontSize: 20, fontWeight: 600, marginBottom: 4 }}>{event.title}</h1>
             </ViewTransition>
-            <div style={{ fontSize: 13, color: "var(--win-text-secondary)" }}>{formatDateTime(event.eventTime)}</div>
+            <div style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>{formatDateTime(event.eventTime)}</div>
           </div>
         </div>
 
-        <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--win-border)", display: "flex", gap: 24, flexWrap: "wrap", fontSize: 13 }}>
+        <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--md-sys-color-outline-variant)", display: "flex", gap: 24, flexWrap: "wrap", fontSize: 13 }}>
           <div>
-            <span style={{ color: "var(--win-text-tertiary)" }}>报名人数：</span>
+            <span style={{ color: "var(--md-sys-color-on-surface-muted)" }}>报名人数：</span>
             <span style={{ fontWeight: 600 }}>{event.totalRegistered}/{event.requiredCount}</span>
           </div>
           <div>
-            <span style={{ color: "var(--win-text-tertiary)" }}>替补：</span>
+            <span style={{ color: "var(--md-sys-color-on-surface-muted)" }}>替补：</span>
             <span style={{ fontWeight: 600 }}>{event.totalSubstitutes}</span>
           </div>
           <div>
-            <span style={{ color: "var(--win-text-tertiary)" }}>分队数：</span>
+            <span style={{ color: "var(--md-sys-color-on-surface-muted)" }}>分队数：</span>
             <span style={{ fontWeight: 600 }}>{event.squads.length}</span>
           </div>
         </div>
@@ -240,7 +240,7 @@ function SquadDisplayView({
   const mySquadId = myReg?.squadId || null;
 
   return (
-    <div className="win-card" style={{ padding: 20 }}>
+    <div className="md-card" style={{ padding: 20 }}>
       <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 16 }}>分队与报名</h2>
 
       {/* 分队列表 */}
@@ -278,12 +278,12 @@ function SquadDisplayView({
               }}
             >
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <span className="win-chip" style={{ alignSelf: "flex-start", fontSize: 12 }}>{s.nature.name}</span>
-                <span style={{ fontSize: 11, color: "var(--win-text-tertiary)" }}>第 {s.index} 队 · {s.registeredCount}/{s.capacity}</span>
+                <span className="md-chip" style={{ alignSelf: "flex-start", fontSize: 12 }}>{s.nature.name}</span>
+                <span style={{ fontSize: 11, color: "var(--md-sys-color-on-surface-muted)" }}>第 {s.index} 队 · {s.registeredCount}/{s.capacity}</span>
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
                 {s.members.length === 0 ? (
-                  <span style={{ fontSize: 13, color: "var(--win-text-tertiary)" }}>暂无</span>
+                  <span style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-muted)" }}>暂无</span>
                 ) : (
                   s.members.map((m) => (
                     <MemberChip key={m.userId} member={m} isMe={m.userId === myUserId} />
@@ -292,7 +292,7 @@ function SquadDisplayView({
                 {canJoin && (
                   <button
                     onClick={() => onRegister(s.id, false)}
-                    className="win-btn win-btn-primary win-btn-sm"
+                    className="md-btn md-btn-filled md-btn-sm"
                     disabled={pending}
                     style={{ marginLeft: 4 }}
                   >
@@ -311,16 +311,16 @@ function SquadDisplayView({
             gridTemplateColumns: "120px 1fr",
             padding: "12px",
             alignItems: "center",
-            background: myReg?.isSubstitute ? "var(--win-bg-selected)" : "transparent",
+            background: myReg?.isSubstitute ? "var(--md-sys-color-secondary-container)" : "transparent",
           }}
         >
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span className="win-chip" style={{ alignSelf: "flex-start", fontSize: 12, background: "var(--win-bg-pressed)", borderColor: "var(--win-border-strong)" }}>替补</span>
-            <span style={{ fontSize: 11, color: "var(--win-text-tertiary)" }}>{event.totalSubstitutes} 人</span>
+            <span className="md-chip" style={{ alignSelf: "flex-start", fontSize: 12, background: "var(--md-sys-state-layer-pressed)", borderColor: "var(--md-sys-color-outline)" }}>替补</span>
+            <span style={{ fontSize: 11, color: "var(--md-sys-color-on-surface-muted)" }}>{event.totalSubstitutes} 人</span>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
             {event.substitutes.length === 0 ? (
-              <span style={{ fontSize: 13, color: "var(--win-text-tertiary)" }}>暂无</span>
+              <span style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-muted)" }}>暂无</span>
             ) : (
               event.substitutes.map((m) => (
                 <MemberChip key={m.userId} member={m} isMe={m.userId === myUserId} />
@@ -329,7 +329,7 @@ function SquadDisplayView({
             {!isArchived && !myReg && (
               <button
                 onClick={() => onRegister(null, true)}
-                className="win-btn win-btn-secondary win-btn-sm"
+                className="md-btn md-btn-outlined md-btn-sm"
                 disabled={pending}
                 style={{ marginLeft: 4 }}
               >
@@ -342,8 +342,8 @@ function SquadDisplayView({
 
       {/* 我的报名操作 */}
       {myReg && !isArchived && (
-        <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--win-border)", display: "flex", justifyContent: "center" }}>
-          <button onClick={onCancel} className="win-btn win-btn-danger" disabled={pending}>
+        <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--md-sys-color-outline-variant)", display: "flex", justifyContent: "center" }}>
+          <button onClick={onCancel} className="md-btn md-btn-error" disabled={pending}>
             取消报名
           </button>
         </div>
@@ -365,22 +365,22 @@ function MemberChip({ member, isMe }: { member: EventMember; isMe?: boolean }) {
         gap: 4,
         padding: "4px 10px",
         borderRadius: 16,
-        background: isMe ? "var(--win-bg-selected)" : "var(--win-bg-hover)",
-        border: `1px solid ${isMe ? "var(--win-accent)" : "var(--win-border)"}`,
+        background: isMe ? "var(--md-sys-color-secondary-container)" : "var(--md-sys-state-layer-hover)",
+        border: `1px solid ${isMe ? "var(--md-sys-color-primary)" : "var(--md-sys-color-outline-variant)"}`,
         fontSize: 12,
-        color: isMe ? "var(--win-accent)" : "var(--win-text)",
+        color: isMe ? "var(--md-sys-color-primary)" : "var(--md-sys-color-on-surface)",
         textDecoration: "none",
         cursor: "pointer",
       }}
     >
       <span style={{ fontWeight: 500 }}>{member.nickname}</span>
       {duty && (
-        <span style={{ fontSize: 10, color: "var(--win-warning)", padding: "0 4px", borderLeft: "1px solid var(--win-border)" }}>
+        <span style={{ fontSize: 10, color: "var(--md-sys-color-warning)", padding: "0 4px", borderLeft: "1px solid var(--md-sys-color-outline-variant)" }}>
           {duty.name}
         </span>
       )}
       {abilityLabels.length > 0 && (
-        <span style={{ fontSize: 10, color: "var(--win-text-tertiary)", padding: "0 0 0 4px", borderLeft: "1px solid var(--win-border)" }}>
+        <span style={{ fontSize: 10, color: "var(--md-sys-color-on-surface-muted)", padding: "0 0 0 4px", borderLeft: "1px solid var(--md-sys-color-outline-variant)" }}>
           {abilityLabels.join("·")}
         </span>
       )}

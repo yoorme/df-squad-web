@@ -133,13 +133,13 @@ export default function NewEventPage() {
 
       <h1 style={{ fontSize: 24, fontWeight: 600, marginBottom: 24 }}>创建赛事</h1>
 
-      <div className="win-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
+      <div className="md-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
         {/* 时间 */}
         <div>
-          <label className="win-label">赛事时间</label>
+          <label className="md-label">赛事时间</label>
           <input
             type="datetime-local"
-            className="win-input"
+            className="md-input"
             value={eventTime}
             onChange={(e) => setEventTime(e.target.value)}
           />
@@ -147,13 +147,13 @@ export default function NewEventPage() {
 
         {/* 赛事性质 */}
         <div>
-          <label className="win-label">赛事性质</label>
+          <label className="md-label">赛事性质</label>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {tags.natures.map((n) => (
               <button
                 key={n.id}
                 onClick={() => setNatureId(n.id)}
-                className={`win-chip ${natureId === n.id ? "win-chip-accent" : ""}`}
+                className={`md-chip ${natureId === n.id ? "md-chip-selected" : ""}`}
                 style={{ cursor: "pointer" }}
               >
                 {n.name}
@@ -161,20 +161,20 @@ export default function NewEventPage() {
             ))}
           </div>
           {tags.natures.length === 0 && (
-            <span style={{ fontSize: 12, color: "var(--win-text-tertiary)" }}>请先在标签维护中添加赛事性质</span>
+            <span style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)" }}>请先在标签维护中添加赛事性质</span>
           )}
         </div>
 
         {/* 赛事名称 */}
         <div>
-          <label className="win-label">赛事名称</label>
+          <label className="md-label">赛事名称</label>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             {/* 未知：不展示赛事名称，主体字仅显示赛事性质 */}
             <button
               type="button"
               onClick={() => setNameMode("unknown")}
-              className={`win-chip ${nameMode === "unknown" ? "win-chip-accent" : ""}`}
-              style={{ cursor: "pointer", color: nameMode === "unknown" ? "var(--win-accent)" : "var(--win-text-tertiary)" }}
+              className={`md-chip ${nameMode === "unknown" ? "md-chip-selected" : ""}`}
+              style={{ cursor: "pointer", color: nameMode === "unknown" ? "var(--md-sys-color-primary)" : "var(--md-sys-color-on-surface-muted)" }}
             >
               未知
             </button>
@@ -182,8 +182,8 @@ export default function NewEventPage() {
             <button
               type="button"
               onClick={() => setNameMode("other")}
-              className={`win-chip ${nameMode === "other" ? "win-chip-accent" : ""}`}
-              style={{ cursor: "pointer", color: nameMode === "other" ? "var(--win-accent)" : "var(--win-text-tertiary)" }}
+              className={`md-chip ${nameMode === "other" ? "md-chip-selected" : ""}`}
+              style={{ cursor: "pointer", color: nameMode === "other" ? "var(--md-sys-color-primary)" : "var(--md-sys-color-on-surface-muted)" }}
             >
               其他
             </button>
@@ -192,7 +192,7 @@ export default function NewEventPage() {
                 key={n.id}
                 type="button"
                 onClick={() => { setNameId(n.id); setNameMode("tag"); }}
-                className={`win-chip ${nameMode === "tag" && nameId === n.id ? "win-chip-accent" : ""}`}
+                className={`md-chip ${nameMode === "tag" && nameId === n.id ? "md-chip-selected" : ""}`}
                 style={{ cursor: "pointer" }}
               >
                 {n.name}
@@ -203,7 +203,7 @@ export default function NewEventPage() {
           {nameMode === "other" && (
             <input
               type="text"
-              className="win-input"
+              className="md-input"
               style={{ marginTop: 8, maxWidth: 320 }}
               value={customName}
               onChange={(e) => setCustomName(e.target.value)}
@@ -212,7 +212,7 @@ export default function NewEventPage() {
             />
           )}
           {nameMode === "unknown" && (
-            <span style={{ fontSize: 12, color: "var(--win-text-tertiary)", marginTop: 6, display: "block" }}>
+            <span style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", marginTop: 6, display: "block" }}>
               不展示赛事名称，主体字仅显示赛事性质
             </span>
           )}
@@ -220,10 +220,10 @@ export default function NewEventPage() {
 
         {/* 对手 */}
         <div>
-          <label className="win-label">对手</label>
+          <label className="md-label">对手</label>
           <input
             type="text"
-            className="win-input"
+            className="md-input"
             value={opponent}
             onChange={(e) => setOpponent(e.target.value)}
             placeholder="请输入对手名称"
@@ -233,13 +233,13 @@ export default function NewEventPage() {
 
         {/* 赛事地图（可选） */}
         <div>
-          <label className="win-label">赛事地图（可选）</label>
+          <label className="md-label">赛事地图（可选）</label>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button
               type="button"
               onClick={() => setMapId("")}
-              className={`win-chip ${mapId === "" ? "win-chip-accent" : ""}`}
-              style={{ cursor: "pointer", color: mapId === "" ? "var(--win-accent)" : "var(--win-text-tertiary)" }}
+              className={`md-chip ${mapId === "" ? "md-chip-selected" : ""}`}
+              style={{ cursor: "pointer", color: mapId === "" ? "var(--md-sys-color-primary)" : "var(--md-sys-color-on-surface-muted)" }}
             >
               未知
             </button>
@@ -247,7 +247,7 @@ export default function NewEventPage() {
               <button
                 key={m.id}
                 onClick={() => setMapId(m.id)}
-                className={`win-chip ${mapId === m.id ? "win-chip-accent" : ""}`}
+                className={`md-chip ${mapId === m.id ? "md-chip-selected" : ""}`}
                 style={{ cursor: "pointer" }}
               >
                 {m.name}
@@ -255,17 +255,17 @@ export default function NewEventPage() {
             ))}
           </div>
           {tags.maps.length === 0 && (
-            <span style={{ fontSize: 12, color: "var(--win-text-tertiary)" }}>请先在标签维护中添加赛事地图</span>
+            <span style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)" }}>请先在标签维护中添加赛事地图</span>
           )}
         </div>
 
         {/* 要求人数 */}
         <div>
-          <label className="win-label">要求人数</label>
+          <label className="md-label">要求人数</label>
           <input
             type="number"
             min={1}
-            className="win-input"
+            className="md-input"
             value={requiredCount}
             onChange={(e) => setRequiredCount(e.target.value)}
             style={{ maxWidth: 200 }}
@@ -274,13 +274,13 @@ export default function NewEventPage() {
 
         {/* 赛制 */}
         <div>
-          <label className="win-label">赛制（可选）</label>
+          <label className="md-label">赛制（可选）</label>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button
               type="button"
               onClick={() => setFormat(null)}
-              className={`win-chip ${format === null ? "win-chip-accent" : ""}`}
-              style={{ cursor: "pointer", color: format === null ? "var(--win-accent)" : "var(--win-text-tertiary)" }}
+              className={`md-chip ${format === null ? "md-chip-selected" : ""}`}
+              style={{ cursor: "pointer", color: format === null ? "var(--md-sys-color-primary)" : "var(--md-sys-color-on-surface-muted)" }}
             >
               未知
             </button>
@@ -289,7 +289,7 @@ export default function NewEventPage() {
                 key={f}
                 type="button"
                 onClick={() => setFormat(format === f ? null : f)}
-                className={`win-chip ${format === f ? "win-chip-accent" : ""}`}
+                className={`md-chip ${format === f ? "md-chip-selected" : ""}`}
                 style={{ cursor: "pointer" }}
               >
                 {f}
@@ -300,13 +300,13 @@ export default function NewEventPage() {
 
         {/* 分队性质设置 */}
         <div>
-          <label className="win-label">分队性质设置（{teamCount} 支队伍，每队 4 人空位）</label>
+          <label className="md-label">分队性质设置（{teamCount} 支队伍，每队 4 人空位）</label>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {Array.from({ length: teamCount }).map((_, idx) => (
               <div key={idx} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ width: 60, fontSize: 12, color: "var(--win-text-secondary)" }}>第 {idx + 1} 队</span>
+                <span style={{ width: 60, fontSize: 12, color: "var(--md-sys-color-on-surface-variant)" }}>第 {idx + 1} 队</span>
                 <select
-                  className="win-input"
+                  className="md-input"
                   style={{ maxWidth: 200 }}
                   value={squadNatures[idx] || ""}
                   onChange={(e) => {
@@ -328,8 +328,8 @@ export default function NewEventPage() {
 
         {/* 操作 */}
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 8 }}>
-          <Link href="/admin/events" className="win-btn">取消</Link>
-          <button className="win-btn win-btn-primary" onClick={handleSave} disabled={saving}>
+          <Link href="/admin/events" className="md-btn">取消</Link>
+          <button className="md-btn md-btn-filled" onClick={handleSave} disabled={saving}>
             {saving ? "创建中..." : "创建赛事"}
           </button>
         </div>

@@ -22,7 +22,7 @@ const baseStyle: CSSProperties = {
 export function Loading({ text = "加载中..." }: { text?: string }) {
   return (
     <div style={baseStyle} role="status" aria-live="polite">
-      <span className="win-spinner" aria-hidden />
+      <span className="md-spinner" aria-hidden />
       <span>{text}</span>
     </div>
   );
@@ -40,7 +40,7 @@ export function ErrorState({
       <MaterialIcon name="error" size={32} style={{ color: "var(--md-sys-color-error)" }} />
       <span>{message}</span>
       {onRetry && (
-        <button className="win-btn win-btn-secondary" onClick={onRetry}>
+        <button className="md-btn md-btn-outlined" onClick={onRetry}>
           重试
         </button>
       )}
@@ -96,7 +96,7 @@ export function SkeletonList({ count = 4 }: { count?: number }) {
       aria-label="加载中"
     >
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="win-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 10 }}>
+        <div key={i} className="md-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <SkeletonLine width={64} height={22} style={{ borderRadius: 999 }} />
             <SkeletonLine width={96} height={22} style={{ borderRadius: 999 }} />
@@ -119,7 +119,7 @@ export function SkeletonDetail() {
       aria-label="加载中"
     >
       <SkeletonLine width={120} height={14} />
-      <div className="win-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+      <div className="md-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", gap: 8 }}>
           <SkeletonLine width={56} height={22} style={{ borderRadius: 999 }} />
           <SkeletonLine width={72} height={22} style={{ borderRadius: 999 }} />
@@ -128,7 +128,7 @@ export function SkeletonDetail() {
         <SkeletonLine width="60%" height={22} />
         <SkeletonLine width="32%" height={14} />
       </div>
-      <div className="win-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+      <div className="md-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
         <SkeletonLine width="30%" height={18} />
         {Array.from({ length: 4 }).map((_, i) => (
           <SkeletonLine key={i} width={`${92 - i * 8}%`} height={14} />

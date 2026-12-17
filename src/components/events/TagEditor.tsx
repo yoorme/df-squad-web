@@ -178,7 +178,7 @@ export function TagEditor({ type, selectedId, onSelect }: Props) {
   }, [menu]);
 
   if (loading) {
-    return <div style={{ fontSize: 12, color: "var(--win-text-tertiary)" }}>加载中...</div>;
+    return <div style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)" }}>加载中...</div>;
   }
 
   return (
@@ -186,11 +186,11 @@ export function TagEditor({ type, selectedId, onSelect }: Props) {
       {/* 地图类型允许"未知"（清空地图）：用空字符串表示未知状态 */}
       {type === "map" && (
         <span
-          className={`win-chip ${selectedId === "" ? "win-chip-accent" : ""}`}
+          className={`md-chip ${selectedId === "" ? "md-chip-selected" : ""}`}
           style={{
             cursor: "pointer",
             fontSize: 12,
-            color: selectedId === "" ? "var(--win-accent)" : "var(--win-text-tertiary)",
+            color: selectedId === "" ? "var(--md-sys-color-primary)" : "var(--md-sys-color-on-surface-muted)",
             userSelect: "none",
           }}
           onClick={() => onSelect("")}
@@ -205,7 +205,7 @@ export function TagEditor({ type, selectedId, onSelect }: Props) {
         return (
           <span
             key={t.id}
-            className={`win-chip ${active ? "win-chip-accent" : ""}`}
+            className={`md-chip ${active ? "md-chip-selected" : ""}`}
             style={{
               cursor: "pointer",
               fontSize: 12,
@@ -222,7 +222,7 @@ export function TagEditor({ type, selectedId, onSelect }: Props) {
           >
             {t.name}
             {t.disabled && (
-              <span style={{ fontSize: 10, marginLeft: 4, color: "var(--win-danger)" }}>禁</span>
+              <span style={{ fontSize: 10, marginLeft: 4, color: "var(--md-sys-color-error)" }}>禁</span>
             )}
           </span>
         );
@@ -231,11 +231,11 @@ export function TagEditor({ type, selectedId, onSelect }: Props) {
       {/* 添加新标签：胶囊状 + 号 */}
       {!adding ? (
         <span
-          className="win-chip"
+          className="md-chip"
           style={{
             cursor: "pointer",
             fontSize: 12,
-            color: "var(--win-text-tertiary)",
+            color: "var(--md-sys-color-on-surface-muted)",
             borderStyle: "dashed",
           }}
           onClick={() => setAdding(true)}
@@ -246,7 +246,7 @@ export function TagEditor({ type, selectedId, onSelect }: Props) {
       ) : (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
           <input
-            className="win-input"
+            className="md-input"
             style={{ width: 120, minHeight: 28, padding: "2px 8px", fontSize: 12 }}
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
@@ -258,14 +258,14 @@ export function TagEditor({ type, selectedId, onSelect }: Props) {
             autoFocus
           />
           <button
-            className="win-btn win-btn-primary"
+            className="md-btn md-btn-filled"
             style={{ fontSize: 11, padding: "2px 8px", minHeight: 26 }}
             onClick={handleAdd}
           >
             添加
           </button>
           <button
-            className="win-btn"
+            className="md-btn"
             style={{ fontSize: 11, padding: "2px 8px", minHeight: 26 }}
             onClick={() => { setAdding(false); setNewName(""); }}
           >
@@ -294,11 +294,11 @@ export function TagEditor({ type, selectedId, onSelect }: Props) {
             width: 240,
           }}
         >
-          <div style={{ fontSize: 12, color: "var(--win-text-secondary)", fontWeight: 600 }}>
+          <div style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-variant)", fontWeight: 600 }}>
             编辑{TYPE_LABEL[type]}
           </div>
           <input
-            className="win-input"
+            className="md-input"
             style={{ minHeight: 30 }}
             value={editName}
             onChange={(e) => setEditName(e.target.value)}
@@ -309,10 +309,10 @@ export function TagEditor({ type, selectedId, onSelect }: Props) {
             autoFocus
           />
           <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-            <button className="win-btn win-btn-sm win-btn-danger" onClick={handleDelete}>
+            <button className="md-btn md-btn-sm md-btn-error" onClick={handleDelete}>
               删除
             </button>
-            <button className="win-btn win-btn-sm win-btn-primary" onClick={handleSave}>
+            <button className="md-btn md-btn-sm md-btn-filled" onClick={handleSave}>
               保存
             </button>
           </div>

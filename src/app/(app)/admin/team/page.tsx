@@ -141,17 +141,17 @@ export default function AdminTeamPage() {
   return (
     <div style={{ maxWidth: 640, margin: "0 auto" }}>
       <h1 style={{ fontSize: 24, fontWeight: 600, marginBottom: 4 }}>战队管理</h1>
-      <p style={{ fontSize: 13, color: "var(--win-text-secondary)", marginBottom: 24 }}>
+      <p style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)", marginBottom: 24 }}>
         战队名称前缀与战队图标为全局配置，影响登录用户名、站点标题与网页图标
       </p>
 
       {/* 前缀设置 */}
-      <div className="win-card" style={{ padding: 20, marginBottom: 16 }}>
+      <div className="md-card" style={{ padding: 20, marginBottom: 16 }}>
         <h2 style={{ fontSize: 15, fontWeight: 600, marginBottom: 12 }}>战队名称前缀</h2>
         <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
           <div className="md-field-group" style={{ flex: 1 }}>
             <input
-              className="win-input"
+              className="md-input"
               type="text"
               placeholder="战队缩写，留空 = 无前缀"
               aria-label="战队缩写"
@@ -166,14 +166,14 @@ export default function AdminTeamPage() {
             )}
           </div>
           <button
-            className="win-btn win-btn-primary"
+            className="md-btn md-btn-filled"
             onClick={handleSavePrefix}
             disabled={savingPrefix}
           >
             {savingPrefix ? "保存中..." : "保存"}
           </button>
         </div>
-        <p style={{ fontSize: 12, color: "var(--win-text-tertiary)", marginTop: 10, lineHeight: 1.7 }}>
+        <p style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", marginTop: 10, lineHeight: 1.7 }}>
           · 仅可修改战队缩写，分隔符「{PREFIX_SEPARATOR}」固定自动拼接、不可修改<br />
           · 用户名 = 前缀 + 昵称（如「{prefixAbbr.trim() ? `${prefixAbbr.trim()}${PREFIX_SEPARATOR}` : "无前缀"}＋昵称」），登录与注册均按此前缀拼接<br />
           · 修改后所有存量用户的用户名将自动迁移为新前缀 + 昵称，队员需按新前缀登录<br />
@@ -182,7 +182,7 @@ export default function AdminTeamPage() {
       </div>
 
       {/* 图标设置 */}
-      <div className="win-card" style={{ padding: 20 }}>
+      <div className="md-card" style={{ padding: 20 }}>
         <h2 style={{ fontSize: 15, fontWeight: 600, marginBottom: 12 }}>战队图标</h2>
         <div style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
           {/* 预览：image-rendering: pixelated 放大 32×32 便于查看 */}
@@ -191,11 +191,11 @@ export default function AdminTeamPage() {
               width: 64,
               height: 64,
               borderRadius: 8,
-              border: "1px solid var(--win-border)",
+              border: "1px solid var(--md-sys-color-outline-variant)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              background: "var(--win-bg-hover)",
+              background: "var(--md-sys-state-layer-hover)",
               flexShrink: 0,
             }}
           >
@@ -211,19 +211,19 @@ export default function AdminTeamPage() {
           <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1, minWidth: 220 }}>
             <div style={{ display: "flex", gap: 8 }}>
               <button
-                className="win-btn win-btn-primary"
+                className="md-btn md-btn-filled"
                 onClick={() => fileRef.current?.click()}
                 disabled={uploading}
               >
                 {uploading ? "上传中..." : "上传图标"}
               </button>
               {settings.hasCustomIcon && (
-                <button className="win-btn" onClick={handleResetIcon} disabled={uploading}>
+                <button className="md-btn" onClick={handleResetIcon} disabled={uploading}>
                   恢复默认
                 </button>
               )}
             </div>
-            <p style={{ fontSize: 12, color: "var(--win-text-tertiary)", lineHeight: 1.7 }}>
+            <p style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", lineHeight: 1.7 }}>
               仅支持 32×32 的 .ico 文件（多尺寸 ICO 会被拒绝），应用于浏览器标签页图标
               {settings.hasCustomIcon ? "。当前使用自定义图标。" : "。当前使用默认图标。"}
             </p>

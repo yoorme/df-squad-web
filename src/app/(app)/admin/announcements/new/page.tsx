@@ -6,8 +6,17 @@ import Link from "next/link";
 import { BackLink } from "@/components/ui/BackLink";
 import useSWR from "swr";
 import { useToast } from "@/components/ui/Toast";
-import { Markdown } from "@/components/ui/Markdown";
+import dynamic from "next/dynamic";
 import { fetcher } from "@/lib/fetcher";
+
+// Markdown 渲染器按需加载（约 300KB）：仅在预览区或需要渲染时拉取
+const Markdown = dynamic(
+  () => import("@/components/ui/Markdown").then((m) => m.Markdown),
+  {
+    ssr: false,
+    loading: () => <div className="md-skeleton" style={{ height: 120 }} aria-hidden />,
+  },
+);
 import { apiFetch, apiJson } from "@/lib/client-api";
 import { Loading, ErrorState } from "@/components/ui/StateView";
 import { MaterialIcon } from "@/components/icons/MaterialIcon";
@@ -176,10 +185,10 @@ export default function AnnouncementEditorPage() {
 
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         {/* 标题 */}
-        <div className="win-card" style={{ padding: 16 }}>
-          <label className="win-label">标题</label>
+        <div className="md-card" style={{ padding: 16 }}>
+          <label className="md-label">标题</label>
           <input
-            className="win-input"
+            className="md-input"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="公告标题"
@@ -188,9 +197,9 @@ export default function AnnouncementEditorPage() {
         </div>
 
         {/* 内容编辑 */}
-        <div className="win-card" style={{ padding: 16 }}>
+        <div className="md-card" style={{ padding: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-            <label className="win-label" style={{ margin: 0 }}>内容（Markdown）</label>
+            <label className="md-label" style={{ margin: 0 }}>内容（Markdown）</label>
             <div className="md-segmented" role="group" aria-label="编辑/预览切换" style={{ height: 36 }}>
               <button
                 type="button"
@@ -226,7 +235,7 @@ export default function AnnouncementEditorPage() {
             </div>
           ) : (
             <textarea
-              className="win-input win-textarea"
+              className="md-input md-textarea"
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="支持 Markdown 语法..."
@@ -236,8 +245,8 @@ export default function AnnouncementEditorPage() {
         </div>
 
         {/* 图片上传 */}
-        <div className="win-card" style={{ padding: 16 }}>
-          <label className="win-label">
+        <div className="md-card" style={{ padding: 16 }}>
+          <label className="md-label">
             图片（最多 {MAX_IMAGES} 张，每张不超过 5MB；点击缩略图可预览，左上角复制 Markdown，右上角从编辑器移除）
           </label>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -250,7 +259,7 @@ export default function AnnouncementEditorPage() {
                   height: 80,
                   borderRadius: 6,
                   overflow: "hidden",
-                  border: "1px solid var(--win-border)",
+                  border: "1px solid var(--md-sys-color-outline-variant)",
                 }}
               >
               {/* eslint-disable-next-line @next/next/no-img-element -- 上传图片尺寸不定，按容器裁切展示；next/image 需固定宽高且会重编码 */}
@@ -314,12 +323,12 @@ export default function AnnouncementEditorPage() {
                   width: 80,
                   height: 80,
                   borderRadius: 6,
-                  border: "2px dashed var(--win-border-strong)",
+                  border: "2px dashed var(--md-sys-color-outline)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   cursor: "pointer",
-                  color: "var(--win-text-tertiary)",
+                  color: "var(--md-sys-color-on-surface-muted)",
                   fontSize: 12,
                 }}
               >
@@ -335,15 +344,15 @@ export default function AnnouncementEditorPage() {
               </label>
             )}
           </div>
-          <div style={{ marginTop: 8, fontSize: 12, color: "var(--win-text-tertiary)" }}>
+          <div style={{ marginTop: 8, fontSize: 12, color: "var(--md-sys-color-on-surface-muted)" }}>
             已上传 {images.length} / {MAX_IMAGES} 张
           </div>
         </div>
 
         {/* 操作按钮 */}
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-          <Link href="/admin/announcements" className="win-btn">取消</Link>
-          <button className="win-btn win-btn-primary" onClick={handleSave} disabled={saving}>
+          <Link href="/admin/announcements" className="md-btn">取消</Link>
+          <button className="md-btn md-btn-filled" onClick={handleSave} disabled={saving}>
             {saving ? "保存中..." : isEdit ? "保存修改" : "发布公告"}
           </button>
         </div>
