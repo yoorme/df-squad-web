@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   // 生产构建优化
   poweredByHeader: false,
   compress: true,
+  // 关闭 Next 的进程内数据缓存（默认上限 50MB）。
+  // 本站全站动态渲染（force-dynamic + Route Handler），不依赖 ISR/Data Cache，
+  // 内存缓存只有开销没有收益；关闭后每个服务实例可省下可观的常驻内存。
+  cacheMaxMemorySize: 0,
   // Turbopack（Next 16 起为默认打包器）工作区根目录。
   // 不显式指定时，若用户主目录等上层目录存在 pnpm-lock.yaml 等其他锁文件，
   // Turbopack 会误判工作区根并触发告警，影响模块解析与缓存命中。
