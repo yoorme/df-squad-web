@@ -19,7 +19,7 @@ const baseStyle: CSSProperties = {
 };
 
 /** M3 circular progress indicator + 文案 */
-export function Loading({ text = "加载中..." }: { text?: string }) {
+export function Loading({ text = "加载中…" }: { text?: string }) {
   return (
     <div style={baseStyle} role="status" aria-live="polite">
       <span className="md-spinner" aria-hidden />
@@ -58,9 +58,9 @@ export function Empty({
   children?: ReactNode;
 }) {
   return (
-    <div style={baseStyle}>
+    <div style={baseStyle} className="md-empty" role="status">
       {icon && (
-        <span style={{ fontSize: 28, opacity: 0.6 }} aria-hidden>
+        <span aria-hidden>
           {icon}
         </span>
       )}

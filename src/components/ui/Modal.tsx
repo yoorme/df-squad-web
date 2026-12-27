@@ -42,7 +42,7 @@ export function Modal({ open, onClose, title, children, footer, maxWidth = "540p
     const t = setTimeout(() => {
       setMounted(false);
       setClosing(false);
-    }, EXIT_MS);
+    }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : EXIT_MS);
     return () => clearTimeout(t);
   }, [open, mounted]);
 
@@ -64,7 +64,7 @@ export function Modal({ open, onClose, title, children, footer, maxWidth = "540p
       // 简易焦点陷阱：Tab 在弹窗内循环
       if (e.key === "Tab" && dialogRef.current) {
         const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+          'button:not(:disabled), [href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
         );
         if (focusables.length === 0) return;
         const first = focusables[0];
@@ -100,7 +100,7 @@ export function Modal({ open, onClose, title, children, footer, maxWidth = "540p
       window.removeEventListener("keydown", onKey);
       // 关闭后把焦点还给触发元素
       if (previousFocusRef.current instanceof HTMLElement) {
-        previousFocusRef.current.focus();
+        previousFocusRef.current.focus({ preventScroll: true });
       }
     };
     // 只依赖 open：onClose 走 ref；若进依赖数组，父组件每次重渲染都会
@@ -112,7 +112,7 @@ export function Modal({ open, onClose, title, children, footer, maxWidth = "540p
   // Portal 到 body：避免被父级 overflow/transform/stacking context 裁剪或遮挡
   return createPortal(
     <div
-      className="md-modal-backdrop"
+      className="md-modal-backdrop" data-closing={closing}
       style={closing ? { animation: "md-scrim-out 200ms ease both" } : undefined}
       onClick={onClose}
     >
@@ -137,12 +137,12 @@ export function Modal({ open, onClose, title, children, footer, maxWidth = "540p
             className="flex items-center justify-between"
             style={{ padding: "24px 24px 0 24px", gap: 16 }}
           >
-            <h3
+            <h2
               className="md-typescale-title-large"
               style={{ fontSize: 20, fontWeight: 600, color: "var(--md-sys-color-on-surface)" }}
             >
               {title}
-            </h3>
+            </h2>
             <button onClick={onClose} className="md-icon-btn" aria-label="关闭">
               <MaterialIcon name="close" size={24} />
             </button>

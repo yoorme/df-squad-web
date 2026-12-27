@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { BackLink } from "@/components/ui/BackLink";
+import { PhotoDialog } from "@/components/ui/PhotoDialog";
 import useSWR from "swr";
 import { useToast } from "@/components/ui/Toast";
 import dynamic from "next/dynamic";
@@ -186,10 +187,10 @@ export default function AnnouncementEditorPage() {
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         {/* 标题 */}
         <div className="md-card" style={{ padding: 16 }}>
-          <label className="md-label">标题</label>
+          <label className="md-label" htmlFor="notice-title">标题</label>
           <input
             className="md-input"
-            value={title}
+            id="notice-title" name="title" value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="公告标题"
             style={{ fontSize: 16, fontWeight: 500 }}
@@ -199,8 +200,8 @@ export default function AnnouncementEditorPage() {
         {/* 内容编辑 */}
         <div className="md-card" style={{ padding: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-            <label className="md-label" style={{ margin: 0 }}>内容（Markdown）</label>
-            <div className="md-segmented" role="group" aria-label="编辑/预览切换" style={{ height: 36 }}>
+            <label className="md-label" htmlFor="notice-copy" style={{ margin: 0 }}>内容（Markdown）</label>
+            <div className="md-segmented" role="group" aria-label="编辑/预览切换" >
               <button
                 type="button"
                 data-selected={!previewMode}
@@ -236,9 +237,9 @@ export default function AnnouncementEditorPage() {
           ) : (
             <textarea
               className="md-input md-textarea"
-              value={content}
+              id="notice-copy" name="content" value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="支持 Markdown 语法..."
+              placeholder="支持 Markdown 语法…"
               style={{ minHeight: 320, fontFamily: "Consolas, monospace", fontSize: 13, lineHeight: 1.6 }}
             />
           )}
@@ -247,7 +248,7 @@ export default function AnnouncementEditorPage() {
         {/* 图片上传 */}
         <div className="md-card" style={{ padding: 16 }}>
           <label className="md-label">
-            图片（最多 {MAX_IMAGES} 张，每张不超过 5MB；点击缩略图可预览，左上角复制 Markdown，右上角从编辑器移除）
+            图片（最多 {MAX_IMAGES} 张，每张不超过 5 MB）。点击缩略图预览，左上角复制引用，右上角移除。
           </label>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {images.map((img, idx) => (
@@ -255,20 +256,17 @@ export default function AnnouncementEditorPage() {
                 key={idx}
                 style={{
                   position: "relative",
-                  width: 80,
-                  height: 80,
+                  width: 104,
+                  height: 104,
                   borderRadius: 6,
                   overflow: "hidden",
                   border: "1px solid var(--md-sys-color-outline-variant)",
                 }}
               >
-              {/* eslint-disable-next-line @next/next/no-img-element -- 上传图片尺寸不定，按容器裁切展示；next/image 需固定宽高且会重编码 */}
-                <img
-                  src={img.path}
-                  alt=""
-                  onClick={() => setPreviewImg(img.path)}
-                  style={{ width: "100%", height: "100%", objectFit: "cover", cursor: "pointer" }}
-                />
+                <button className="upload-preview" type="button" aria-label={`预览图片 ${idx + 1}`} onClick={() => setPreviewImg(img.path)}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={img.path + "?thumb=1"} width={104} height={104} alt="" loading="lazy" />
+                </button>
                 {/* 左上角：复制 Markdown 按钮（上箭头图标） */}
                 <button
                   onClick={() => handleCopyMarkdown(img.path)}
@@ -277,8 +275,8 @@ export default function AnnouncementEditorPage() {
                     position: "absolute",
                     top: 2,
                     left: 2,
-                    width: 20,
-                    height: 20,
+                    width: 36,
+                    height: 36,
                     borderRadius: "50%",
                     border: "none",
                     background: "rgba(0,0,0,0.5)",
@@ -300,8 +298,8 @@ export default function AnnouncementEditorPage() {
                     position: "absolute",
                     top: 2,
                     right: 2,
-                    width: 20,
-                    height: 20,
+                    width: 36,
+                    height: 36,
                     borderRadius: "50%",
                     border: "none",
                     background: "rgba(0,0,0,0.5)",
@@ -320,8 +318,8 @@ export default function AnnouncementEditorPage() {
             {images.length < MAX_IMAGES && (
               <label
                 style={{
-                  width: 80,
-                  height: 80,
+                  width: 104,
+                  height: 104,
                   borderRadius: 6,
                   border: "2px dashed var(--md-sys-color-outline)",
                   display: "flex",
@@ -333,10 +331,10 @@ export default function AnnouncementEditorPage() {
                 }}
               >
                 <input
-                  type="file"
+                  type="file" aria-label="上传公告图片"
                   accept="image/*"
                   multiple
-                  style={{ display: "none" }}
+                  className="sr-only"
                   onChange={(e) => e.target.files && handleUpload(e.target.files)}
                   disabled={uploading}
                 />
@@ -358,49 +356,7 @@ export default function AnnouncementEditorPage() {
         </div>
       </div>
 
-      {/* 图片预览弹层 */}
-      {previewImg && (
-        <div
-          onClick={() => setPreviewImg(null)}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.75)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1000,
-            cursor: "zoom-out",
-            padding: 24,
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element -- 预览图为用户上传内容，尺寸不定 */}
-          <img
-            src={previewImg}
-            alt="预览"
-            onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: "100%", maxHeight: "100%", borderRadius: 8, objectFit: "contain" }}
-          />
-          <button
-            onClick={() => setPreviewImg(null)}
-            style={{
-              position: "absolute",
-              top: 16,
-              right: 16,
-              width: 36,
-              height: 36,
-              borderRadius: "50%",
-              border: "none",
-              background: "rgba(255,255,255,0.2)",
-              color: "white",
-              fontSize: 18,
-              cursor: "pointer",
-            }}
-          >
-            ✕
-          </button>
-        </div>
-      )}
+      {previewImg && <PhotoDialog src={previewImg} alt="公告图片预览" onClose={() => setPreviewImg(null)}/>}
     </div>
   );
 }

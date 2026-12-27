@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { MaterialIcon } from "@/components/icons/MaterialIcon";
+import { Modal } from "@/components/ui/Modal";
 
 // ============ 从战队图标取色生成主题（网页版「动态取色」） ============
 //
@@ -23,6 +25,7 @@ export interface CachedTheme {
   v: number;
   /** 提取出的种子色（十六进制，仅用于排查/展示） */
   seed: string;
+  color?: string;
   vars: { light: Vars; dark: Vars };
 }
 
@@ -61,19 +64,6 @@ const ROLE_TO_VAR: Record<string, string> = {
   inverseOnSurface: "--md-sys-color-inverse-on-surface",
   inversePrimary: "--md-sys-color-inverse-primary",
 };
-
-function prefersDark(): boolean {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches;
-}
-
-/** 按当前明暗模式写入 CSS 变量（内联样式优先级高于 globals.css 与媒体查询） */
-function applyTheme(vars: CachedTheme["vars"]) {
-  const root = document.documentElement;
-  const active = prefersDark() ? vars.dark : vars.light;
-  for (const [name, value] of Object.entries(active)) {
-    root.style.setProperty(name, value);
-  }
-}
 
 /**
  * 从图标中提取种子色。
@@ -131,8 +121,9 @@ async function extractSeedArgb(iconVersion: number): Promise<number | null> {
  * 使用 Material 官方 HCT 算法（与安卓端 Material You 同源），
  * 生成 SchemeTonalSpot（Material You 默认变体）的浅色/深色两套角色。
  */
-async function buildTheme(iconVersion: number): Promise<CachedTheme | null> {
-  const seedArgb = await extractSeedArgb(iconVersion);
+async function buildTheme(iconVersion: number, color: string): Promise<CachedTheme | null> {
+  const seedArgb = color === "team" ? await extractSeedArgb(iconVersion) :
+    PRESETS.find(preset => preset.id === color)?.seed ?? null;
   if (seedArgb === null) return null;
   const { Hct, SchemeTonalSpot, hexFromArgb } = await import(
     "@material/material-color-utilities"
@@ -150,86 +141,158 @@ async function buildTheme(iconVersion: number): Promise<CachedTheme | null> {
   };
 
   const theme: CachedTheme = {
-    v: iconVersion,
+    v: iconVersion, color,
     seed: hexFromArgb(seedArgb),
     vars: { light: buildVars(false), dark: buildVars(true) },
   };
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(theme));
-  } catch {
-    // 隐私模式等场景写入失败：不影响本次生效
-  }
   return theme;
 }
 
-/**
- * 挂载在根布局：先应用缓存（避免与首屏静态配色来回跳变），
- * 再按当前图标重新取色；系统明暗切换时重新套用对应方案。
- */
-export function ThemeFromIcon({ iconVersion }: { iconVersion: number }) {
+// 与 Android ThemePreset 的种子相同。经典蓝始终使用静态令牌。
+const PRESETS = [
+  { id: "classic", name: "经典蓝", seed: 0xff1a73e8 },
+  { id: "bamboo", name: "青竹绿", seed: 0xff41963f },
+  { id: "lake", name: "湖水青", seed: 0xff008f99 },
+  { id: "dusk", name: "暮光紫", seed: 0xff8553c9 },
+  { id: "rose", name: "玫瑰红", seed: 0xffca3c63 },
+  { id: "amber", name: "琥珀橙", seed: 0xffe57b13 },
+];
+const MODES = [
+  { id: "auto", name: "跟随系统", icon: "contrast" },
+  { id: "light", name: "浅色", icon: "sun" },
+  { id: "dark", name: "深色", icon: "moon" },
+] as const;
+type Preferences = { mode: typeof MODES[number]["id"]; color: string; docked: boolean };
+const KEY = "mmr-appearance";
+const Appearance = createContext<{
+  prefs: Preferences;
+  update: (patch: Partial<Preferences>) => void;
+  fromIcon: boolean;
+} | null>(null);
+
+function observe(callback: () => void) {
+  window.addEventListener("storage", callback);
+  return () => window.removeEventListener("storage", callback);
+}
+function readPrefs() {
+  try { return localStorage.getItem(KEY); } catch { return null; }
+}
+function parsePrefs(raw: string | null, fromIcon: boolean): Preferences {
+  let p: Partial<Preferences> = {};
+  try { p = JSON.parse(raw || "{}") || {}; } catch { /* use defaults */ }
+  return {
+    mode: MODES.find(m => m.id === p.mode)?.id ?? "auto",
+    color: PRESETS.find(c => c.id === p.color)?.id ?? (fromIcon ? "team" : "classic"),
+    docked: p.docked === true,
+  };
+}
+
+function readCache(version: number, color: string) {
+  try {
+    const cached: CachedTheme = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    if (cached?.v === version && (cached.color || "team") === color &&
+        cached.vars?.dark && cached.vars.light) return cached;
+  } catch { /* cache miss */ }
+  return null;
+}
+
+export function ThemeFromIcon({ iconVersion, fromIcon, children }: {
+  iconVersion: number; fromIcon: boolean; children: ReactNode;
+}) {
+  const raw = useSyncExternalStore(observe, readPrefs, () => null);
+  const [privatePrefs, setPrivatePrefs] = useState<Preferences | null>(null);
+  const prefs = privatePrefs ?? parsePrefs(raw, fromIcon);
+  const { color, mode, docked } = prefs;
+  function update(patch: Partial<Preferences>) {
+    const next = { ...prefs, ...patch };
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next));
+      window.dispatchEvent(new Event("storage"));
+    } catch { setPrivatePrefs(next); }
+  }
+  useEffect(() => {
+    document.documentElement.dataset.dock = String(docked);
+  }, [docked]);
   useEffect(() => {
     let cancelled = false;
-
-    // 1) 先用缓存立即上色（内联 <head> 脚本已在首屏前应用过一次，这里兜底）
-    let cached: CachedTheme | null = null;
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        cached = JSON.parse(raw) as CachedTheme;
-        if (cached.v === iconVersion) applyTheme(cached.vars);
-      }
-    } catch {
-      // 缓存损坏：忽略，走重新取色
-    }
-
-    // 2) 仅当缓存未命中 / 图标已更换（版本号不一致）时才重新取色。
-    //    取色库（material-color-utilities，约 100KB）是动态 import 的独立 chunk：
-    //    缓存命中时完全不加载它；需要计算时也等浏览器空闲再开始，
-    //    避免与首屏水合争抢主线程。
-    let idleId: number | undefined;
-    let timerId: ReturnType<typeof setTimeout> | undefined;
-    if (!(cached && cached.v === iconVersion)) {
-      const run = () => {
-        void (async () => {
-          try {
-            const theme = await buildTheme(iconVersion);
-            if (!cancelled && theme) applyTheme(theme.vars);
-          } catch {
-            // 取色失败：保持静态配色
-          }
-        })();
-      };
-      const w = window as Window & {
-        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-        cancelIdleCallback?: (id: number) => void;
-      };
-      if (typeof w.requestIdleCallback === "function") {
-        idleId = w.requestIdleCallback(run, { timeout: 1500 });
-      } else {
-        timerId = setTimeout(run, 120);
-      }
-    }
-
-    // 3) 系统明暗切换时套用另一套角色
+    const root = document.documentElement;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const onSchemeChange = () => {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw) as CachedTheme;
-        if (parsed.v === iconVersion) applyTheme(parsed.vars);
-      } catch {
-        // 忽略
+    let current = readCache(iconVersion, color);
+    const apply = () => {
+      const scheme = mode === "auto" ? (media.matches ? "dark" : "light") : mode;
+      root.dataset.mode = scheme;
+      const vars = current?.vars[scheme];
+      for (const name of Object.values(ROLE_TO_VAR)) {
+        const value = vars?.[name];
+        if (value && /^#[0-9a-f]{6}$/i.test(value)) root.style.setProperty(name, value);
+        else root.style.removeProperty(name);
       }
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      if (meta) meta.content = vars?.["--md-sys-color-background"] || (scheme === "dark" ? "#121214" : "#f5f6fa");
     };
-    media.addEventListener("change", onSchemeChange);
-    return () => {
-      cancelled = true;
-      if (idleId !== undefined) (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(idleId);
-      if (timerId !== undefined) clearTimeout(timerId);
-      media.removeEventListener("change", onSchemeChange);
-    };
-  }, [iconVersion]);
+    if (current || color === "classic") apply();
+    else {
+      buildTheme(iconVersion, color).then(theme => {
+        if (cancelled) return;
+        current = theme;
+        if (theme) {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(theme)); } catch { /* private browsing */ }
+        }
+        apply();
+      }).catch(() => { if (!cancelled) apply(); });
+    }
+    media.addEventListener("change", apply);
+    return () => { cancelled = true; media.removeEventListener("change", apply); };
+  }, [color, mode, iconVersion]);
+  return <Appearance.Provider value={{ prefs, update, fromIcon }}>{children}</Appearance.Provider>;
+}
 
-  return null;
+export function AppearanceButton({ label = false }: { label?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return <>
+    <button type="button" className={label ? "md-btn appearance-link" : "md-icon-btn appearance-toggle"}
+      aria-label="外观设置" title="外观设置" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <MaterialIcon name="palette" size={21}/>{label && "外观设置"}
+    </button>
+    <Modal open={open} onClose={() => setOpen(false)} title="外观设置" maxWidth="470px"
+      footer={<button className="md-btn md-btn-filled" onClick={() => setOpen(false)}>完成</button>}>
+      <AppearanceSettings />
+    </Modal>
+  </>;
+}
+
+function AppearanceSettings() {
+  const { prefs, update, fromIcon } = useContext(Appearance)!;
+  return <div className="appearance">
+    <fieldset>
+      <legend>明暗模式</legend>
+      <div className="theme-choices">
+        {MODES.map(m => <button key={m.id} type="button" aria-pressed={prefs.mode === m.id}
+          onClick={() => update({mode:m.id})}>
+          <MaterialIcon name={m.icon} size={19}/>{m.name}
+        </button>)}
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>主题配色</legend>
+      <div className="theme-choices colors">
+        {fromIcon && <button type="button" className="team-color" aria-pressed={prefs.color === "team"}
+          onClick={() => update({color:"team"})}>
+          <MaterialIcon name="shield" size={20}/>战队图标取色
+          {prefs.color === "team" && <MaterialIcon name="check" size={18}/>}
+        </button>}
+        {PRESETS.map(p => <button type="button" key={p.id} aria-pressed={prefs.color === p.id}
+          onClick={() => update({color:p.id})}>
+          <span style={{background:"#"+p.seed.toString(16).slice(2)}}>
+            {prefs.color === p.id && <MaterialIcon name="check" size={18}/>}
+          </span>{p.name}
+        </button>)}
+      </div>
+    </fieldset>
+    <button type="button" className="dock-control" role="switch" aria-checked={!prefs.docked}
+      onClick={() => update({docked:!prefs.docked})}>
+      手机悬浮底栏 <span aria-hidden />
+    </button>
+    <p>外观偏好保存在当前浏览器中。</p>
+  </div>;
 }

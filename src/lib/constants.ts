@@ -18,11 +18,11 @@ export function normalizeTeamPrefix(input: string): string {
   return letters ? letters + PREFIX_SEPARATOR : "";
 }
 
-// 时间格式化：YYYY-MM-DD HH:mm
+// 战队统一使用北京时间，与日历月份查询和赛事编辑一致。
 export function formatDateTime(date: Date | string): string {
   const d = typeof date === "string" ? new Date(date) : date;
-  const pad = (n: number) => n.toString().padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (!Number.isFinite(d.getTime())) return "时间待定";
+  return new Date(d.getTime() + 8 * 3600000).toISOString().slice(0, 16).replace("T", " ");
 }
 
 // 计算赛事所需队伍数量：teamCount * 4 >= required 且 teamCount * 4 - required < 4

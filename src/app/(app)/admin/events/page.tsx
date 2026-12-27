@@ -3,12 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
+import { fetcher } from "@/lib/fetcher";
+import { withPageCache } from "@/components/ui/PageCache";
+import { usePagedList } from "@/components/ui/ListPaging";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { SkeletonList, ErrorState, Empty } from "@/components/ui/StateView";
 import { BackLink } from "@/components/ui/BackLink";
 import { formatDateTime } from "@/lib/constants";
-import { fetcher } from "@/lib/fetcher";
 import { apiFetch, apiJson } from "@/lib/client-api";
 import dynamic from "next/dynamic";
 import type { EventSummary, EventManagePatch } from "@/types";
@@ -33,23 +35,24 @@ const AssignView = dynamic(
 // 管理页的赛事条目与列表 API 返回结构一致
 type EventItem = EventSummary;
 
-// 将 ISO 时间字符串转为 datetime-local 控件兼容格式（YYYY-MM-DDTHH:mm，本地时区）
+// 输入与服务端保存都以北京时间为准，避免在境外编辑时意外改动开赛时间。
 function toLocalInput(iso: string): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return "";
-  const pad = (n: number) => n.toString().padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (!iso || !Number.isFinite(Date.parse(iso))) return "";
+  return formatDateTime(iso).replace(" ", "T");
 }
 
-export default function AdminEventsPage() {
+export default withPageCache(AdminEventsPage);
+
+function AdminEventsPage() {
   const toast = useToast();
   const confirm = useConfirm();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [assigningId, setAssigningId] = useState<string | null>(null);
 
-  const { data, error, isLoading, mutate } = useSWR<EventItem[]>("/api/events?status=ALL", fetcher);
-  const events = data ?? [];
+  const { data, error, isLoading, mutate, pager } = usePagedList<EventItem, "ALL">(
+    "/api/events", [{ value: "ALL" }],
+  );
+  const events = data?.items ?? [];
 
   const handleArchiveToggle = async (ev: EventItem) => {
     const next = ev.status === "ARCHIVED" ? "UPCOMING" : "ARCHIVED";
@@ -139,6 +142,7 @@ export default function AdminEventsPage() {
           ))}
         </div>
       )}
+      {pager}
     </div>
   );
 }
@@ -252,7 +256,7 @@ function EventEditCard({
               {isArchived ? "已结束" : "进行中"}
             </span>
           </div>
-          <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>{ev.title}</h3>
+          <h2 style={{ fontSize: 17, fontWeight: 600, marginBottom: 4 }}>{ev.title}</h2>
           <div style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-variant)" }}>{formatDateTime(ev.eventTime)}</div>
         </div>
         <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
@@ -282,9 +286,9 @@ function EventEditCard({
       {editing && (
         <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--md-sys-color-outline-variant)", display: "flex", flexDirection: "column", gap: 16 }}>
           <div>
-            <label className="md-label">赛事时间</label>
+            <label className="md-label">赛事时间（北京时间）</label>
             <input
-              type="datetime-local"
+              type="datetime-local" aria-label="赛事时间（北京时间）"
               className="md-input"
               value={eventTime}
               onChange={(e) => setEventTime(e.target.value)}
@@ -331,7 +335,7 @@ function EventEditCard({
                 type="text"
                 className="md-input"
                 style={{ marginTop: 8, maxWidth: 320 }}
-                value={customName}
+                aria-label="自定义赛事名称" value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder="输入自定义赛事名称（至少 1 个字符）"
               />
@@ -342,7 +346,7 @@ function EventEditCard({
             <input
               type="text"
               className="md-input"
-              value={opponent}
+              aria-label="对手" value={opponent}
               onChange={(e) => setOpponent(e.target.value)}
               placeholder="请输入对手名称"
               style={{ maxWidth: 320 }}
@@ -401,7 +405,7 @@ function EventEditCard({
               onClick={() => {
                 const patch: EventManagePatch = {};
                 if (natureId !== ev.nature.id) patch.natureId = natureId;
-                // 赛事时间：变化时发送 datetime-local 字符串，后端 new Date() 解析
+                // 赛事时间：变化时发送 datetime-local 字符串，后端按北京时间解析
                 if (eventTime !== toLocalInput(ev.eventTime)) patch.eventTime = eventTime;
                 // 赛事名称：按模式发送 nameId（null=未知/其他）+ customName（其他时为输入值）
                 if (nameChanged) {

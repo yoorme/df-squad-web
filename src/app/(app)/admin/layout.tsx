@@ -6,5 +6,5 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const user = await getSessionUser();
   if (!user) redirect("/login");
   if (user.role !== Role.ADMIN) redirect("/announcements");
-  return <>{children}</>;
+  return <div className="admin-workspace">{children}</div>;
 }

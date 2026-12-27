@@ -9,6 +9,7 @@ export interface SessionUser {
   nickname: string;
   role: Role;
   disabled: boolean;
+  tokenVersion: number;
 }
 
 // App 端 Bearer Token：HS256 JWT（uid + ver），AUTH_SECRET 签发（见 /api/auth/app-login）
@@ -34,28 +35,23 @@ export async function signAppToken(userId: string, tokenVersion: number): Promis
 
 export const APP_TOKEN_EXPIRES_IN = APP_TOKEN_MAX_AGE_SECONDS;
 
-async function getUserFromBearerToken(): Promise<SessionUser | null> {
-  const { headers } = await import("next/headers");
-  const authorization = (await headers()).get("authorization");
-  if (!authorization?.startsWith("Bearer ")) return null;
+async function getUserFromBearerToken(authorization: string): Promise<SessionUser | null> {
   const token = authorization.slice(7).trim();
   if (!token) return null;
 
-  try {
-    const { payload } = await jwtVerify(token, appTokenKey(), { issuer: APP_TOKEN_ISSUER });
-    const uid = String(payload.uid ?? "");
-    const ver = Number(payload.ver ?? -1);
-    if (!uid) return null;
-    return await loadActiveUser(uid, ver);
-  } catch {
-    return null; // 签名/过期校验失败 → 视为未登录
-  }
+  const verified = await jwtVerify(token, appTokenKey(), {
+    issuer: APP_TOKEN_ISSUER, algorithms: ["HS256"], requiredClaims: ["exp", "uid", "ver"],
+  }).catch(() => null);
+  if (!verified) return null;
+  const { uid, ver } = verified.payload;
+  if (typeof uid !== "string" || !uid || typeof ver !== "number" || !Number.isSafeInteger(ver)) return null;
+  // 数据库暂时失败不能视为登录过期，否则 App 收到 401 会误清会话和缓存。
+  return loadActiveUser(uid, ver);
 }
 
 // 实时从数据库校验账号状态（禁用/删除/令牌版本），保证注销与改密即时生效。
-// tokenVersion 为 NaN 时表示该会话未携带版本号（本次改动前签发的旧会话）→ 跳过比对；
-// 携带版本号时，改密/重置密码（tokenVersion+1）会让旧 Web 会话与 App 令牌一并失效
-async function loadActiveUser(uid: string, tokenVersion = Number.NaN): Promise<SessionUser | null> {
+// 未带版本号的旧 Web 会话只在账号从未改密时兼容。
+async function loadActiveUser(uid: string, tokenVersion = 0): Promise<SessionUser | null> {
   const dbUser = await prisma.user.findUnique({
     where: { id: uid },
     select: {
@@ -68,7 +64,7 @@ async function loadActiveUser(uid: string, tokenVersion = Number.NaN): Promise<S
     },
   });
   if (!dbUser || dbUser.disabled) return null;
-  if (!Number.isNaN(tokenVersion) && dbUser.tokenVersion !== tokenVersion) return null;
+  if (dbUser.tokenVersion !== tokenVersion) return null;
   return dbUser;
 }
 
@@ -77,8 +73,9 @@ async function loadActiveUser(uid: string, tokenVersion = Number.NaN): Promise<S
 // 这样禁用/降级用户后，旧 JWT 也会立即失效；
 // 携带会话版本号时，改密/重置密码后旧 Web 会话同样立即失效。
 export async function getSessionUser(): Promise<SessionUser | null> {
-  const bearerUser = await getUserFromBearerToken();
-  if (bearerUser) return bearerUser;
+  const { headers } = await import("next/headers");
+  const authorization = (await headers()).get("authorization");
+  if (authorization && /^Bearer /i.test(authorization)) return getUserFromBearerToken(authorization);
 
   const session = await auth();
   if (!session?.user) return null;

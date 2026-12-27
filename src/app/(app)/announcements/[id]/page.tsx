@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, ViewTransition } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState, ViewTransition } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import useSWR from "swr";
+import { withPageCache } from "@/components/ui/PageCache";
 import dynamic from "next/dynamic";
 import { useToast } from "@/components/ui/Toast";
 
@@ -43,9 +44,12 @@ interface AnnouncementDetail {
   }[];
 }
 
-export default function AnnouncementDetailPage() {
+export default withPageCache(AnnouncementDetailPage);
+
+function AnnouncementDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const source = useSearchParams().toString();
   const { data: session } = useSession();
   const toast = useToast();
   const confirm = useConfirm();
@@ -59,6 +63,9 @@ export default function AnnouncementDetailPage() {
     params.id ? `/api/announcements?mode=detail&id=${encodeURIComponent(params.id)}` : null,
     fetcher
   );
+
+  const readId = detail?.id;
+  useEffect(() => { if (readId) router.refresh(); }, [readId,router]);
 
   // 归档/恢复（管理员）：归档后普通队员不可见
   const handleToggleArchive = async () => {
@@ -149,8 +156,8 @@ export default function AnnouncementDetailPage() {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 880, margin: "0 auto" }}>
-      <BackLink href="/announcements" label="返回公告列表" />
+    <div className="page-stack notice-detail">
+      <BackLink href={source ? "/announcements?" + source : "/announcements"} label="返回公告列表" />
 
       {/* 公告主体 */}
       <article className="md-card" style={{ padding: 24 }}>
@@ -176,13 +183,13 @@ export default function AnnouncementDetailPage() {
           </div>
           {isAdmin && (
             <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
-              <Link href={`/admin/announcements/${detail.id}/edit`} className="md-btn md-btn-outlined" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }}>
+              <Link href={`/admin/announcements/${detail.id}/edit`} className="md-btn md-btn-outlined" style={{ fontSize: 13, padding: "8px 14px" }}>
                 编辑
               </Link>
-              <button onClick={handleToggleArchive} className="md-btn" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }}>
+              <button onClick={handleToggleArchive} className="md-btn" style={{ fontSize: 13, padding: "8px 14px" }}>
                 {detail.isArchived ? "恢复" : "归档"}
               </button>
-              <button onClick={handleDeleteAnnouncement} className="md-btn md-btn-error" style={{ fontSize: 12, padding: "4px 10px", minHeight: 28 }}>
+              <button onClick={handleDeleteAnnouncement} className="md-btn md-btn-error" style={{ fontSize: 13, padding: "8px 14px" }}>
                 删除
               </button>
             </div>
@@ -205,7 +212,7 @@ export default function AnnouncementDetailPage() {
         <div style={{ marginBottom: 20 }}>
           <textarea
             className="md-input md-textarea"
-            placeholder="发表留言..."
+            aria-label="发表留言" placeholder="发表留言…"
             value={commentText}
             onChange={(e) => setCommentText(e.target.value)}
             maxLength={500}
@@ -218,7 +225,7 @@ export default function AnnouncementDetailPage() {
               onClick={handleSubmitComment}
               disabled={submittingComment || !commentText.trim()}
             >
-              {submittingComment ? "发布中..." : "发布"}
+              {submittingComment ? "发布中…" : "发布"}
             </button>
           </div>
         </div>

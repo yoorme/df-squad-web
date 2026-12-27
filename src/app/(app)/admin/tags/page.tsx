@@ -214,7 +214,7 @@ export default function AdminTagsPage() {
       </p>
 
       {/* 类型切换 */}
-      <div style={{ marginBottom: 16 }}>
+      <div className="tag-categories" style={{ marginBottom: 16 }}>
         <SegmentedFilter
           options={TYPE_FILTERS}
           value={activeType}
@@ -278,13 +278,13 @@ export default function AdminTagsPage() {
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div>
-            <label className="md-label">名称</label>
-            <input className="md-input" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+            <label className="md-label" htmlFor="tag-name">名称</label>
+            <input className="md-input" id="tag-name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
           </div>
           {TAG_META[activeType].hasCategory && (
             <div>
-              <label className="md-label">方向</label>
-              <select className="md-input" value={category} onChange={(e) => setCategory(e.target.value as "INFANTRY" | "VEHICLE")}>
+              <label className="md-label" htmlFor="tag-type">方向</label>
+              <select className="md-input" id="tag-type" value={category} onChange={(e) => setCategory(e.target.value as "INFANTRY" | "VEHICLE")}>
                 <option value="INFANTRY">步兵方向</option>
                 <option value="VEHICLE">载具方向</option>
               </select>
@@ -292,8 +292,8 @@ export default function AdminTagsPage() {
           )}
           {TAG_META[activeType].hasFaction && (
             <div>
-              <label className="md-label">阵营（可选）</label>
-              <input className="md-input" value={faction} onChange={(e) => setFaction(e.target.value)} placeholder="如：攻方" />
+              <label className="md-label" htmlFor="tag-faction">阵营（可选）</label>
+              <input className="md-input" id="tag-faction" value={faction} onChange={(e) => setFaction(e.target.value)} placeholder="如：攻方" />
             </div>
           )}
           {form?.mode === "edit" && form.target.usedCount > 0 && (
@@ -325,7 +325,7 @@ function SortableTagRow({
 
   return (
     <div
-      ref={setNodeRef}
+      className="admin-tag-row" ref={setNodeRef}
       style={{
         display: "flex",
         justifyContent: "space-between",
@@ -353,7 +353,7 @@ function SortableTagRow({
             padding: 2,
             touchAction: "none",
           }}
-          title="拖拽调整顺序"
+          title="拖拽调整顺序" aria-label={`调整${item.name}的顺序`}
         >
           <MaterialIcon name="drag_indicator" size={16} />
         </span>

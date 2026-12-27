@@ -31,26 +31,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     getSiteSettings(),
   ]);
 
-  // 图标与安卓 App 一致（Material Icons filled）：
-  // 公告 = Campaign，赛事 = EmojiEvents，我的 = Person
   const navItems = [
-    {
-      href: "/announcements",
-      label: "公告",
-      badge: unreadAnnouncements,
-      icon: <MaterialIcon name="campaign" size={24} />,
-    },
-    {
-      href: "/events",
-      label: "赛事",
-      badge: unreadEvents,
-      icon: <MaterialIcon name="emoji_events" size={24} />,
-    },
-    {
-      href: "/me",
-      label: "我的",
-      icon: <MaterialIcon name="person" size={24} />,
-    },
+    { href: "/events", label: "赛事", badge: unreadEvents, icon: <MaterialIcon name="emoji_events" /> },
+    { href: "/announcements", label: "公告", badge: unreadAnnouncements, icon: <MaterialIcon name="campaign" /> },
+    { href: "/members", label: "成员", icon: <MaterialIcon name="groups" /> },
+    { href: "/me", label: "我的", icon: <MaterialIcon name="person" /> },
   ];
 
   return (

@@ -34,7 +34,10 @@ export async function POST(req: NextRequest) {
     let username = "";
     try {
       const form = await clone.formData();
-      username = String(form.get("username") ?? "").trim().toLowerCase();
+      const rawUsername = form.get("username");
+      if (typeof rawUsername === "string" && [...rawUsername.trim()].length <= 128) {
+        username = rawUsername.trim().toLowerCase();
+      }
     } catch {
       // 表单解析失败交给 NextAuth 返回标准错误
     }

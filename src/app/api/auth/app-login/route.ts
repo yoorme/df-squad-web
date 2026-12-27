@@ -1,9 +1,11 @@
 import { NextRequest } from "next/server";
-import { prisma } from "@/lib/prisma";
 import { ok, fail, withErrorHandler } from "@/lib/api";
 import { verifyCredentials } from "@/lib/credentials";
 import { signAppToken, APP_TOKEN_EXPIRES_IN } from "@/lib/auth-server";
 import { rateLimit, clientIp, isTrustingProxy } from "@/lib/rate-limit";
+import { readJsonObject } from "@/lib/json-body";
+
+const LOGIN_PASSWORD_MAX_BYTES = 4096;
 
 // App 登录：账号密码换取长期 Bearer Token（30 天）
 // 与 Web 会话并存：Token 携带 tokenVersion，改密/被管理员重置密码后立即失效
@@ -17,10 +19,13 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
     return fail("尝试过于频繁，请稍后再试", 429);
   }
 
-  const body = await req.json().catch(() => null);
-  const username = String(body?.username ?? "").trim();
-  const password = String(body?.password ?? "");
+  const body = await readJsonObject(req, 8 * 1024);
+  const username = typeof body.username === "string" ? body.username.trim() : "";
+  const password = typeof body.password === "string" ? body.password : "";
   if (!username || !password) return fail("请输入用户名和密码");
+  if ([...username].length > 128 || Buffer.byteLength(password, "utf8") > LOGIN_PASSWORD_MAX_BYTES) {
+    return fail("用户名或密码错误", 401);
+  }
 
   // 用户名维度限流：伪造 IP 头也无法提高单账号爆破速度
   const rlUser = rateLimit(`loginuser:${username.toLowerCase()}`, 10, 60_000);
@@ -31,11 +36,8 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
   const user = await verifyCredentials(username, password);
   if (!user) return fail("用户不存在或者密码错误", 401);
 
-  const dbUser = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { tokenVersion: true },
-  });
-  const token = await signAppToken(user.id, dbUser?.tokenVersion ?? 0);
+  // 只签发对应本次密码校验的版本，避免并发改密期间读取到下一版。
+  const token = await signAppToken(user.id, user.tokenVersion);
 
   return ok({
     token,

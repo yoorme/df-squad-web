@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { signOut, useSession } from "next-auth/react";
+import { signIn, signOut, useSession } from "next-auth/react";
 import useSWR from "swr";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { Loading, ErrorState } from "@/components/ui/StateView";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { AppearanceButton } from "@/components/theme/ThemeFromIcon";
+import { MaterialIcon } from "@/components/icons/MaterialIcon";
+import { Identity } from "@/components/ui/MemberProfile";
 import { fetcher } from "@/lib/fetcher";
 
 interface Ability { id: string; name: string; category: "INFANTRY" | "VEHICLE"; sortOrder: number; }
@@ -31,7 +34,7 @@ export default function MePage() {
   const { update } = useSession();
 
   const { data: info, error, mutate: reloadInfo } = useSWR<MyInfo>("/api/me", fetcher);
-  const { data: optionsData } = useSWR<{
+  const { data: optionsData, error: optionsError, mutate: reloadOptions } = useSWR<{
     abilities: Ability[];
     duties: Duty[];
     operators: Operator[];
@@ -45,12 +48,6 @@ export default function MePage() {
   const [oldPwd, setOldPwd] = useState("");
   const [newPwd, setNewPwd] = useState("");
   const [confirmPwd, setConfirmPwd] = useState("");
-  const [editingAbilities, setEditingAbilities] = useState(false);
-  const [tempAbilityIds, setTempAbilityIds] = useState<string[]>([]);
-  const [editingDuties, setEditingDuties] = useState(false);
-  const [tempDutyIds, setTempDutyIds] = useState<string[]>([]);
-  const [editingOperators, setEditingOperators] = useState(false);
-  const [tempOperatorIds, setTempOperatorIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
   const patch = async (payload: Record<string, unknown>) => {
@@ -67,8 +64,12 @@ export default function MePage() {
         return false;
       }
       toast("保存成功", "success");
-      await reloadInfo();
+      // 改密后原会话已经失效，等新凭据重新登录后再刷新。
+      if (!payload.password) await reloadInfo();
       return true;
+    } catch {
+      toast("网络连接失败，请稍后重试", "error");
+      return false;
     } finally {
       setLoading(false);
     }
@@ -101,32 +102,22 @@ export default function MePage() {
     }
     // 旧密码由服务端强制校验（防止会话被盗后绕过前端直接改密），失败会 toast 提示
     if (await patch({ password: newPwd, oldPassword: oldPwd })) {
-      // 改密会使 tokenVersion +1（其它设备/App 令牌立即失效）。
-      // 这里调用 update() 让服务端重读数据库、把当前会话的版本号同步为新值，
-      // 从而「其它设备下线、当前设备保持登录」，避免本人被立即登出
-      await update({});
+      // 仅在本机用刚提交的新密码建立新会话，其他设备的旧会话不能自行续期。
+      setLoading(true);
       setEditingPassword(false);
       setOldPwd("");
       setNewPwd("");
       setConfirmPwd("");
-    }
-  };
-
-  const handleSaveAbilities = async () => {
-    if (await patch({ abilityIds: tempAbilityIds })) {
-      setEditingAbilities(false);
-    }
-  };
-
-  const handleSaveDuties = async () => {
-    if (await patch({ dutyIds: tempDutyIds })) {
-      setEditingDuties(false);
-    }
-  };
-
-  const handleSaveOperators = async () => {
-    if (await patch({ operatorIds: tempOperatorIds })) {
-      setEditingOperators(false);
+      try {
+        const login = await signIn("credentials", { username: info?.username, password: newPwd, redirect: false });
+        if (!login?.ok || login.error) throw new Error();
+        await reloadInfo();
+      } catch {
+        toast("密码已更新，请使用新密码重新登录", "warning");
+        window.location.replace("/login");
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
@@ -149,315 +140,109 @@ export default function MePage() {
     return <Loading />;
   }
 
-  const infantryAbilities = options.abilities.filter((a) => a.category === "INFANTRY");
-  const vehicleAbilities = options.abilities.filter((a) => a.category === "VEHICLE");
-  const myAbilityIds = info.abilities.map((a) => a.id);
-  const myDutyIds = info.duties.map((d) => d.id);
-  const myOperatorIds = info.operators.map((o) => o.id);
-
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 760, margin: "0 auto" }}>
-      {/* 标题 */}
-      <PageHeader title="我的" description="管理你的个人信息" />
-
-      {/* 账号信息卡片 */}
-      <section className="md-card md-reveal" style={{ padding: 20 }}>
-        <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 16 }}>账号信息</h2>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {/* 用户名 */}
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ width: 80, fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>用户名</span>
-            <span style={{ fontSize: 14, color: "var(--md-sys-color-on-surface-muted)" }}>{info.username}</span>
-          </div>
-
-          {/* 昵称 */}
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ width: 80, fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>昵称</span>
-            {editingNickname ? (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1 }}>
-                <div className="md-field-group" style={{ flex: 1, maxWidth: 320 }}>
+    <div className="page-stack">
+      <PageHeader title="我的" actions={<AppearanceButton label/>}/>
+      <div className="account-layout">
+        <div className="page-stack">
+          <section className="md-card profile-card">
+            <Identity member={info}/>
+            {editingNickname ?
+              <form className="profile-edit" onSubmit={e => { e.preventDefault(); void handleSaveNickname(); }}>
+                <label htmlFor="nickname">昵称</label>
+                <div className="md-field-group">
                   {!!info.teamPrefix && <span className="md-field-prefix">{info.teamPrefix}</span>}
-                  <input
-                    className="md-input"
-                    aria-label="昵称"
-                    value={tempNickname}
-                    onChange={(e) => setTempNickname(e.target.value)}
-                    autoFocus
-                  />
+                  <input className="md-input" id="nickname" name="nickname" autoComplete="nickname"
+                    value={tempNickname} onChange={e => setTempNickname(e.target.value)} required/>
                 </div>
-                <button className="md-btn md-btn-filled md-btn-sm" onClick={handleSaveNickname} disabled={loading}>保存</button>
-                <button className="md-btn md-btn-text md-btn-sm" onClick={() => setEditingNickname(false)}>取消</button>
-              </div>
-            ) : (
-              <>
-                <span style={{ fontSize: 14 }}>{info.nickname}</span>
-                <button
-                  className="md-btn"
-                  style={{ padding: "4px 10px", minHeight: 28, fontSize: 12 }}
-                  onClick={() => { setTempNickname(info.nickname); setEditingNickname(true); }}
-                >
-                  修改
-                </button>
-              </>
-            )}
-          </div>
-
-          {/* 角色 */}
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ width: 80, fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>角色</span>
-            <span
-              className="md-chip"
-              style={info.role === "ADMIN" ? { background: "var(--md-sys-color-secondary-container)", color: "var(--md-sys-color-primary)", borderColor: "var(--md-sys-color-primary)" } : {}}
-            >
-              {info.role === "ADMIN" ? "管理员" : "队员"}
-            </span>
-          </div>
-
-          {/* 注册时间 */}
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ width: 80, fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>注册时间</span>
-            <span style={{ fontSize: 14, color: "var(--md-sys-color-on-surface-variant)" }}>
-              {new Date(info.createdAt).toLocaleString("zh-CN")}
-            </span>
-          </div>
+                <EditActions loading={loading} cancel={() => setEditingNickname(false)}/>
+              </form> :
+              <button className="profile-line" onClick={() => { setTempNickname(info.nickname); setEditingNickname(true); }}>
+                <b>昵称</b><span>{info.nickname}</span><MaterialIcon name="edit" size={19}/>
+              </button>}
+            {editingPassword ?
+              <form className="profile-edit" onSubmit={e => { e.preventDefault(); void handleSavePassword(); }}>
+                <input hidden name="username" value={info.username} readOnly autoComplete="username"/>
+                <label>当前密码<input name="password" type="password" className="md-input" autoComplete="current-password"
+                  value={oldPwd} onChange={e => setOldPwd(e.target.value)} required/></label>
+                <label>新密码<input name="new-password" type="password" className="md-input" autoComplete="new-password"
+                  placeholder="至少 6 位" value={newPwd} onChange={e => setNewPwd(e.target.value)} required/></label>
+                <label>确认新密码<input name="confirm-password" type="password" className="md-input" autoComplete="new-password"
+                  value={confirmPwd} onChange={e => setConfirmPwd(e.target.value)} required/></label>
+                <EditActions loading={loading} cancel={() => {
+                  setEditingPassword(false); setOldPwd(""); setNewPwd(""); setConfirmPwd("");
+                }}/>
+              </form> :
+              <button className="profile-line" onClick={() => setEditingPassword(true)}>
+                <b>修改密码</b><MaterialIcon name="lock" size={19}/>
+              </button>}
+          </section>
+          <button className="md-btn md-btn-outlined logout" onClick={handleLogout}>退出登录</button>
         </div>
-      </section>
-
-      {/* 修改密码 */}
-      <section className="md-card" style={{ padding: 20 }}>
-        <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 16 }}>修改密码</h2>
-        {editingPassword ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 400 }}>
-            <div>
-              <label className="md-label">原密码</label>
-              <input className="md-input" type="password" value={oldPwd} onChange={(e) => setOldPwd(e.target.value)} />
-            </div>
-            <div>
-              <label className="md-label">新密码</label>
-              <input className="md-input" type="password" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} />
-            </div>
-            <div>
-              <label className="md-label">确认新密码</label>
-              <input className="md-input" type="password" value={confirmPwd} onChange={(e) => setConfirmPwd(e.target.value)} />
-            </div>
-            <div style={{ display: "flex", gap: 8 }}>
-              <button className="md-btn md-btn-filled" onClick={handleSavePassword} disabled={loading}>保存</button>
-              <button className="md-btn" onClick={() => { setEditingPassword(false); setOldPwd(""); setNewPwd(""); setConfirmPwd(""); }}>取消</button>
-            </div>
-          </div>
-        ) : (
-          <button className="md-btn md-btn-outlined" onClick={() => setEditingPassword(true)}>修改密码</button>
-        )}
-      </section>
-
-      {/* 能力 */}
-      <section className="md-card" style={{ padding: 20 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 600 }}>能力</h2>
-          {editingAbilities ? (
-            <div style={{ display: "flex", gap: 8 }}>
-              <button className="md-btn md-btn-filled" onClick={handleSaveAbilities} disabled={loading}>保存</button>
-              <button className="md-btn" onClick={() => setEditingAbilities(false)}>取消</button>
-            </div>
-          ) : (
-            <button
-              className="md-btn"
-              style={{ padding: "4px 10px", minHeight: 28, fontSize: 12 }}
-              onClick={() => { setTempAbilityIds(myAbilityIds); setEditingAbilities(true); }}
-            >
-              编辑
-            </button>
-          )}
-        </div>
-
-        {editingAbilities ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div>
-              <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8, color: "var(--md-sys-color-on-surface-variant)" }}>步兵方向</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {infantryAbilities.map((a) => {
-                  const selected = tempAbilityIds.includes(a.id);
-                  return (
-                    <button
-                      key={a.id}
-                      className={`md-chip ${selected ? "md-chip-selected" : ""}`}
-                      style={{ cursor: "pointer", userSelect: "none" }}
-                      onClick={() => {
-                        setTempAbilityIds((prev) =>
-                          prev.includes(a.id) ? prev.filter((id) => id !== a.id) : [...prev, a.id]
-                        );
-                      }}
-                    >
-                      {a.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8, color: "var(--md-sys-color-on-surface-variant)" }}>载具方向</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {vehicleAbilities.map((a) => {
-                  const selected = tempAbilityIds.includes(a.id);
-                  return (
-                    <button
-                      key={a.id}
-                      className={`md-chip ${selected ? "md-chip-selected" : ""}`}
-                      style={{ cursor: "pointer", userSelect: "none" }}
-                      onClick={() => {
-                        setTempAbilityIds((prev) =>
-                          prev.includes(a.id) ? prev.filter((id) => id !== a.id) : [...prev, a.id]
-                        );
-                      }}
-                    >
-                      {a.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div>
-              <div style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", marginBottom: 6 }}>步兵方向</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {info.abilities.filter((a) => a.category === "INFANTRY").length === 0 ? (
-                  <span style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-muted)" }}>未设置</span>
-                ) : (
-                  info.abilities.filter((a) => a.category === "INFANTRY").map((a) => (
-                    <span key={a.id} className="md-chip md-chip-selected">{a.name}</span>
-                  ))
-                )}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", marginBottom: 6 }}>载具方向</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {info.abilities.filter((a) => a.category === "VEHICLE").length === 0 ? (
-                  <span style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-muted)" }}>未设置</span>
-                ) : (
-                  info.abilities.filter((a) => a.category === "VEHICLE").map((a) => (
-                    <span key={a.id} className="md-chip md-chip-selected">{a.name}</span>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* 职责 */}
-      <section className="md-card" style={{ padding: 20 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 600 }}>职责</h2>
-          {editingDuties ? (
-            <div style={{ display: "flex", gap: 8 }}>
-              <button className="md-btn md-btn-filled" onClick={handleSaveDuties} disabled={loading}>保存</button>
-              <button className="md-btn" onClick={() => setEditingDuties(false)}>取消</button>
-            </div>
-          ) : (
-            <button
-              className="md-btn"
-              style={{ padding: "4px 10px", minHeight: 28, fontSize: 12 }}
-              onClick={() => { setTempDutyIds(myDutyIds); setEditingDuties(true); }}
-            >
-              编辑
-            </button>
-          )}
-        </div>
-        {editingDuties ? (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {options.duties.map((d) => {
-              const selected = tempDutyIds.includes(d.id);
-              return (
-                <button
-                  key={d.id}
-                  className={`md-chip ${selected ? "md-chip-selected" : ""}`}
-                  style={{ cursor: "pointer", userSelect: "none" }}
-                  onClick={() => {
-                    setTempDutyIds((prev) =>
-                      prev.includes(d.id) ? prev.filter((id) => id !== d.id) : [...prev, d.id]
-                    );
-                  }}
-                >
-                  {d.name}
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {info.duties.length === 0 ? (
-              <span style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-muted)" }}>未设置</span>
-            ) : (
-              info.duties.map((d) => (
-                <span key={d.id} className="md-chip md-chip-selected">{d.name}</span>
-              ))
-            )}
-          </div>
-        )}
-      </section>
-
-      {/* 擅长干员 */}
-      <section className="md-card" style={{ padding: 20 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 600 }}>擅长干员</h2>
-          {editingOperators ? (
-            <div style={{ display: "flex", gap: 8 }}>
-              <button className="md-btn md-btn-filled" onClick={handleSaveOperators} disabled={loading}>保存</button>
-              <button className="md-btn" onClick={() => setEditingOperators(false)}>取消</button>
-            </div>
-          ) : (
-            <button
-              className="md-btn"
-              style={{ padding: "4px 10px", minHeight: 28, fontSize: 12 }}
-              onClick={() => { setTempOperatorIds(myOperatorIds); setEditingOperators(true); }}
-            >
-              编辑
-            </button>
-          )}
-        </div>
-        {editingOperators ? (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {options.operators.map((o) => {
-              const selected = tempOperatorIds.includes(o.id);
-              return (
-                <button
-                  key={o.id}
-                  className={`md-chip ${selected ? "md-chip-selected" : ""}`}
-                  style={{ cursor: "pointer", userSelect: "none" }}
-                  onClick={() => {
-                    setTempOperatorIds((prev) =>
-                      prev.includes(o.id) ? prev.filter((id) => id !== o.id) : [...prev, o.id]
-                    );
-                  }}
-                >
-                  {o.name}
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {info.operators.length === 0 ? (
-              <span style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-muted)" }}>未设置</span>
-            ) : (
-              info.operators.map((o) => (
-                <span key={o.id} className="md-chip md-chip-selected">{o.name}</span>
-              ))
-            )}
-          </div>
-        )}
-      </section>
-
-      {/* 退出登录 */}
-      <div style={{ marginTop: 8 }}>
-        <button className="md-btn md-btn-outlined" onClick={handleLogout} style={{ color: "var(--md-sys-color-error)" }}>
-          退出登录
-        </button>
+        <section className="md-card profile-card player-tags">
+          <h2>作战资料</h2>
+          {optionsError && <ErrorState message="可选标签加载失败" onRetry={() => reloadOptions()}/>}
+          <TagField title="能力" current={info.abilities} options={optionsData && [
+            {name:"步兵", tags:options.abilities.filter(a => a.category === "INFANTRY")},
+            {name:"载具", tags:options.abilities.filter(a => a.category === "VEHICLE")},
+          ]} loading={loading} save={ids => patch({ abilityIds:ids })} />
+          <TagField title="职责" current={info.duties} options={optionsData && [{name:"",tags:options.duties}]}
+            loading={loading} save={ids => patch({ dutyIds:ids })}/>
+          <TagField title="擅长干员" current={info.operators} options={optionsData && [{name:"",tags:options.operators}]}
+            loading={loading} save={ids => patch({ operatorIds:ids })}/>
+        </section>
       </div>
     </div>
   );
+}
+
+function EditActions({ loading, cancel }: { loading:boolean; cancel:()=>void }) {
+  return <div className="edit-actions">
+    <button type="button" className="md-btn md-btn-text" disabled={loading} onClick={cancel}>取消</button>
+    <button type="submit" className="md-btn md-btn-filled" disabled={loading}>{loading ? "保存中…" : "保存"}</button>
+  </div>;
+}
+
+type Tag = { id:string; name:string; category?:string };
+function TagField({ title, current, options, loading, save }: {
+  title:string; current:Tag[]; options?:{name:string; tags:Tag[]}[];
+  loading:boolean; save:(ids:string[])=>Promise<boolean>;
+}) {
+  const [selected,setSelected] = useState<string[] | null>(null);
+  if (!selected) {
+    const groups = title === "能力" ? [
+      {name:"步兵",tags:current.filter(t => t.category === "INFANTRY")},
+      {name:"载具",tags:current.filter(t => t.category === "VEHICLE")},
+    ] : [{name:"",tags:current.filter(t=>t.name !== "无")}];
+    return <button className="profile-line" disabled={!options} aria-label={`编辑${title}`}
+      onClick={() => setSelected(current.filter(t => options?.some(g => g.tags.some(tag => tag.id === t.id))).map(t=>t.id))}>
+      <b>{title}</b>
+      <span className="read-tags">
+        {groups.map(g => <span key={g.name}>
+          {g.name && <small>{g.name}</small>}
+          {g.tags.length ? g.tags.map(t => <span key={t.id}>{t.name}</span>) : "暂无"}
+        </span>)}
+      </span>
+      <MaterialIcon name="edit" size={19}/>
+    </button>;
+  }
+  return <form className="profile-edit" onSubmit={async e => {
+    e.preventDefault();
+    if (await save(selected)) setSelected(null);
+  }}>
+    <b>{title}</b>
+    {options?.map(group => <fieldset key={group.name}>
+      {group.name && <legend>{group.name}</legend>}
+      <div className="tag-options">
+        {group.tags.map(t => {
+          const checked = selected.includes(t.id);
+          return <button key={t.id} type="button" aria-pressed={checked} disabled={loading}
+            onClick={() => setSelected(checked ? selected.filter(id => id !== t.id) : [...selected,t.id])}>
+            {checked && <MaterialIcon name="check" size={16}/>}{t.name}
+          </button>;
+        })}
+      </div>
+    </fieldset>)}
+    <EditActions loading={loading || !options} cancel={() => setSelected(null)}/>
+  </form>;
 }

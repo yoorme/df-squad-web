@@ -130,7 +130,7 @@ export default function AdminUsersPage() {
         <ErrorState message={error.message || "加载失败"} onRetry={() => mutate()} />
       ) : (
         <div className="md-card" style={{ overflow: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+          <table className="user-table" aria-label="成员账号" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <thead>
               <tr style={{ borderBottom: "2px solid var(--md-sys-color-outline-variant)" }}>
                 <th style={{ padding: "10px 12px", textAlign: "left", color: "var(--md-sys-color-on-surface-variant)", fontWeight: 600 }}>用户名</th>
@@ -177,7 +177,7 @@ export default function AdminUsersPage() {
                         <button
                           className="md-btn"
                           style={{ fontSize: 11, padding: "3px 8px", minHeight: 24 }}
-                          onClick={() => { setResetTarget(u); setNewPassword("123456"); }}
+                          onClick={() => { setResetTarget(u); setNewPassword(""); }}
                         >
                           重置密码
                         </button>
@@ -224,11 +224,11 @@ export default function AdminUsersPage() {
           <p style={{ fontSize: 13, marginBottom: 12, color: "var(--md-sys-color-on-surface-variant)" }}>
             将为 <b>{resetTarget?.username}</b> 重置密码，重置后请将新密码告知该队员。
           </p>
-          <label className="md-label">新密码</label>
+          <label className="md-label" htmlFor="reset-password">新密码</label>
           <input
             className="md-input"
             type="text"
-            value={newPassword}
+            id="reset-password" autoComplete="new-password" value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder="至少 6 位"
             autoFocus

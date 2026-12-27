@@ -136,9 +136,9 @@ export default function NewEventPage() {
       <div className="md-card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
         {/* 时间 */}
         <div>
-          <label className="md-label">赛事时间</label>
+          <label className="md-label" htmlFor="event-time">赛事时间（北京时间）</label>
           <input
-            type="datetime-local"
+            id="event-time" name="eventTime" type="datetime-local"
             className="md-input"
             value={eventTime}
             onChange={(e) => setEventTime(e.target.value)}
@@ -205,7 +205,7 @@ export default function NewEventPage() {
               type="text"
               className="md-input"
               style={{ marginTop: 8, maxWidth: 320 }}
-              value={customName}
+              aria-label="自定义赛事名称" name="customName" value={customName}
               onChange={(e) => setCustomName(e.target.value)}
               placeholder="输入自定义赛事名称（至少 1 个字符）"
               autoFocus
@@ -220,11 +220,11 @@ export default function NewEventPage() {
 
         {/* 对手 */}
         <div>
-          <label className="md-label">对手</label>
+          <label className="md-label" htmlFor="opponent">对手</label>
           <input
             type="text"
             className="md-input"
-            value={opponent}
+            id="opponent" name="opponent" value={opponent}
             onChange={(e) => setOpponent(e.target.value)}
             placeholder="请输入对手名称"
             style={{ maxWidth: 320 }}
@@ -261,12 +261,12 @@ export default function NewEventPage() {
 
         {/* 要求人数 */}
         <div>
-          <label className="md-label">要求人数</label>
+          <label className="md-label" htmlFor="event-count">要求人数</label>
           <input
             type="number"
             min={1}
             className="md-input"
-            value={requiredCount}
+            id="event-count" name="requiredCount" value={requiredCount}
             onChange={(e) => setRequiredCount(e.target.value)}
             style={{ maxWidth: 200 }}
           />
@@ -308,7 +308,7 @@ export default function NewEventPage() {
                 <select
                   className="md-input"
                   style={{ maxWidth: 200 }}
-                  value={squadNatures[idx] || ""}
+                  aria-label={`第 ${idx + 1} 队性质`} value={squadNatures[idx] || ""}
                   onChange={(e) => {
                     setSquadNatures((prev) => {
                       const next = [...prev];

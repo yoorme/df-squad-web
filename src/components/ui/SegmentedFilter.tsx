@@ -21,8 +21,15 @@ export function SegmentedFilter<T extends string>({
   onChange,
   ariaLabel,
 }: SegmentedFilterProps<T>) {
+  const index = options.findIndex(opt => opt.value === value);
   return (
     <div className="md-segmented" role="group" aria-label={ariaLabel}>
+      {index >= 0 && options.length <= 3 && (
+        <span aria-hidden className="segment-marker" style={{
+          width: `${100 / options.length}%`,
+          transform: `translateX(${index * 100}%)`,
+        }} />
+      )}
       {options.map((opt) => {
         const selected = opt.value === value;
         return (

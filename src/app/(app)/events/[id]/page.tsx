@@ -1,21 +1,34 @@
 "use client";
 
-import { useEffect, useRef, useState, ViewTransition } from "react";
-import { useParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useSession } from "next-auth/react";
 import useSWR from "swr";
+import { withPageCache } from "@/components/ui/PageCache";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { SkeletonDetail, ErrorState } from "@/components/ui/StateView";
 import { BackLink } from "@/components/ui/BackLink";
-import { formatDateTime } from "@/lib/constants";
+import { useDeadline } from "@/components/events/Deadline";
+import { MatchInfo } from "@/components/events/Match";
+import { MaterialIcon } from "@/components/icons/MaterialIcon";
 import { fetcher } from "@/lib/fetcher";
 import type { EventDetail, EventMember, MyRegistration } from "@/types";
 
-export default function EventDetailPage() {
+const SubstitutePicker = dynamic(
+  () => import("@/components/events/SubstitutePicker").then(m => m.SubstitutePicker),
+  { ssr: false }
+);
+
+export default withPageCache(EventDetailPage);
+
+function EventDetailPage() {
   const params = useParams<{ id: string }>();
   const { data: session } = useSession();
+  const router = useRouter();
+  const source = useSearchParams().toString();
   const toast = useToast();
   const confirm = useConfirm();
   const myUserId = session?.user?.id;
@@ -37,6 +50,12 @@ export default function EventDetailPage() {
       revalidateOnFocus: true,
     }
   );
+
+  // 读取详情会更新已读状态，刷新持久化布局里的未读数。
+  const readId = event?.id;
+  useEffect(() => {
+    if (readId) router.refresh();
+  }, [readId, router]);
 
   // 记录上一次已知版本号，用于检测后台轮询拉到的新数据是否真的有变化
   const lastVersionRef = useRef<string | undefined>(undefined);
@@ -77,7 +96,6 @@ export default function EventDetailPage() {
     return <div className="md-card" style={{ padding: 40, textAlign: "center" }}>赛事不存在</div>;
   }
 
-  const isArchived = event.status === "ARCHIVED";
   const myReg = event.myRegistration;
 
   // 队员报名
@@ -145,63 +163,16 @@ export default function EventDetailPage() {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 1080, margin: "0 auto" }}>
-      <BackLink href="/events" label="返回赛事列表" />
-
-      {/* 赛事头部 */}
-      <div className="md-card" style={{ padding: 20 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
-          <div style={{ flex: 1, minWidth: 240 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
-              <span className="md-chip" style={{ fontSize: 11, borderColor: "var(--md-sys-color-outline)" }}>{event.nature.name}</span>
-              {(event.name || event.customName) && (
-                <span className="md-chip" style={{ fontSize: 11 }}>{event.name?.name ?? event.customName}</span>
-              )}
-              {event.map && (
-                <span className="md-chip" style={{ fontSize: 11 }}>{event.map.name}</span>
-              )}
-              {event.format && (
-                <span className="md-chip" style={{ fontSize: 11, background: "var(--md-sys-color-secondary-container)", color: "var(--md-sys-color-primary)", borderColor: "var(--md-sys-color-primary)" }}>
-                  {event.format}
-                </span>
-              )}
-              {isArchived && (
-                <span className="md-chip" style={{ fontSize: 11, background: "var(--md-sys-state-layer-pressed)", color: "var(--md-sys-color-on-surface-muted)" }}>已结束</span>
-              )}
-              {myReg && (
-                <span className="md-chip" style={{ fontSize: 11, background: "var(--md-sys-color-secondary-container)", color: "var(--md-sys-color-primary)", borderColor: "var(--md-sys-color-primary)" }}>
-                  {myReg.isSubstitute ? "我·替补" : "我·已报名"}
-                </span>
-              )}
-            </div>
-            <ViewTransition name={`event-title-${event.id}`} share="md-shared-morph">
-              <h1 style={{ fontSize: 20, fontWeight: 600, marginBottom: 4 }}>{event.title}</h1>
-            </ViewTransition>
-            <div style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>{formatDateTime(event.eventTime)}</div>
-          </div>
-        </div>
-
-        <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--md-sys-color-outline-variant)", display: "flex", gap: 24, flexWrap: "wrap", fontSize: 13 }}>
-          <div>
-            <span style={{ color: "var(--md-sys-color-on-surface-muted)" }}>报名人数：</span>
-            <span style={{ fontWeight: 600 }}>{event.totalRegistered}/{event.requiredCount}</span>
-          </div>
-          <div>
-            <span style={{ color: "var(--md-sys-color-on-surface-muted)" }}>替补：</span>
-            <span style={{ fontWeight: 600 }}>{event.totalSubstitutes}</span>
-          </div>
-          <div>
-            <span style={{ color: "var(--md-sys-color-on-surface-muted)" }}>分队数：</span>
-            <span style={{ fontWeight: 600 }}>{event.squads.length}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* 分队与替补展示（管理员与普通队员一致；赛事标签/分队性质编辑请在「赛事管理」中操作）*/}
+    <div className="event-detail">
+      <BackLink href={source ? "/events?" + source : "/events"} label="返回赛事列表" />
+      <section className="md-card match-card">
+        <MatchInfo event={event} detail/>
+      </section>
       <SquadDisplayView
         event={event}
         myReg={myReg}
         myUserId={myUserId}
+        adminReload={session?.user?.role === "ADMIN" ? reloadAfterMutation : undefined}
         pending={pendingAction}
         onRegister={handleRegister}
         onCancel={handleCancel}
@@ -225,6 +196,7 @@ function SquadDisplayView({
   event,
   myReg,
   myUserId,
+  adminReload,
   pending,
   onRegister,
   onCancel,
@@ -232,158 +204,69 @@ function SquadDisplayView({
   event: EventDetail;
   myReg: MyRegistration | null;
   myUserId?: string;
+  adminReload?: () => Promise<unknown>;
   pending?: boolean;
   onRegister: (squadId: string | null, asSubstitute: boolean) => void;
   onCancel: () => void;
 }) {
-  const isArchived = event.status === "ARCHIVED";
-  const mySquadId = myReg?.squadId || null;
+  const deadline = useDeadline(event.eventTime);
+  const open = event.status !== "ARCHIVED" && deadline && !deadline.closed;
 
   return (
-    <div className="md-card" style={{ padding: 20 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 16 }}>分队与报名</h2>
-
-      {/* 分队列表 */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-        {/* 表头 */}
-        <div
-          className="md-typescale-label-medium"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "120px 1fr",
-            padding: "8px 12px",
-            borderBottom: "1px solid var(--md-sys-color-outline-variant)",
-            color: "var(--md-sys-color-on-surface-variant)",
-          }}
-        >
-          <div>分队性质</div>
-          <div>成员</div>
-        </div>
-
-        {event.squads.map((s) => {
-          const isMySquad = mySquadId === s.id;
-          const isFull = s.registeredCount >= s.capacity;
-          const canJoin = !isArchived && !myReg && !isFull;
-          return (
-            <div
-              key={s.id}
-              style={{
-                display: "grid",
-                gridTemplateColumns: "120px 1fr",
-                padding: "12px",
-                borderBottom: "1px solid var(--md-sys-color-outline-variant)",
-                alignItems: "center",
-                borderRadius: "var(--md-sys-shape-corner-small)",
-                background: isMySquad ? "var(--md-sys-color-secondary-container)" : "transparent",
-              }}
-            >
-              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <span className="md-chip" style={{ alignSelf: "flex-start", fontSize: 12 }}>{s.nature.name}</span>
-                <span style={{ fontSize: 11, color: "var(--md-sys-color-on-surface-muted)" }}>第 {s.index} 队 · {s.registeredCount}/{s.capacity}</span>
-              </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-                {s.members.length === 0 ? (
-                  <span style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-muted)" }}>暂无</span>
-                ) : (
-                  s.members.map((m) => (
-                    <MemberChip key={m.userId} member={m} isMe={m.userId === myUserId} />
-                  ))
-                )}
-                {canJoin && (
-                  <button
-                    onClick={() => onRegister(s.id, false)}
-                    className="md-btn md-btn-filled md-btn-sm"
-                    disabled={pending}
-                    style={{ marginLeft: 4 }}
-                  >
-                    + 报名
-                  </button>
-                )}
-              </div>
+    <section className="squad-grid">
+      <header>
+        <h2>分队与报名</h2>
+        {myReg && open && <button onClick={onCancel} className="md-btn md-btn-outlined cancel-match" disabled={pending}>取消报名</button>}
+      </header>
+      {event.squads.map(s => {
+        const mine = myReg?.squadId === s.id;
+        const remaining = s.capacity - s.registeredCount;
+        return <article key={s.id} className="md-card squad-row" data-mine={mine}>
+          <header>
+            <span className="squad-index">{String(s.index).padStart(2,"0")}</span>
+            <div><h3>{s.nature.name}</h3>
+              <p>第 {s.index} 队 · {s.registeredCount}/{s.capacity}</p>
             </div>
-          );
-        })}
-
-        {/* 替补区：与分队列表之间只保留一条细线（分队行的 borderBottom） */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "120px 1fr",
-            padding: "12px",
-            alignItems: "center",
-            background: myReg?.isSubstitute ? "var(--md-sys-color-secondary-container)" : "transparent",
-          }}
-        >
-          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span className="md-chip" style={{ alignSelf: "flex-start", fontSize: 12, background: "var(--md-sys-state-layer-pressed)", borderColor: "var(--md-sys-color-outline)" }}>替补</span>
-            <span style={{ fontSize: 11, color: "var(--md-sys-color-on-surface-muted)" }}>{event.totalSubstitutes} 人</span>
+            {mine ? <span className="md-status enlisted">我的分队</span> :
+              open && !myReg && remaining > 0 ?
+                <button className="md-btn" onClick={() => onRegister(s.id,false)} disabled={pending}
+                  aria-label={`报名第 ${s.index} 队 ${s.nature.name}`}>
+                  <MaterialIcon name="add" size={18}/>报名
+                </button> :
+              open && <span className="md-status">{remaining <= 0 ? "已满" : `余 ${remaining} 位`}</span>}
+          </header>
+          <div className="squad-members">
+            {s.members.map(m => <MemberChip key={m.userId} member={m} isMe={m.userId === myUserId}/>)}
+            {!s.members.length && <span>暂无队员</span>}
           </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-            {event.substitutes.length === 0 ? (
-              <span style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-muted)" }}>暂无</span>
-            ) : (
-              event.substitutes.map((m) => (
-                <MemberChip key={m.userId} member={m} isMe={m.userId === myUserId} />
-              ))
-            )}
-            {!isArchived && !myReg && (
-              <button
-                onClick={() => onRegister(null, true)}
-                className="md-btn md-btn-outlined md-btn-sm"
-                disabled={pending}
-                style={{ marginLeft: 4 }}
-              >
-                + 加入替补
-              </button>
-            )}
-          </div>
+        </article>;
+      })}
+      <article className="md-card squad-row" data-mine={!!myReg?.isSubstitute}>
+        <header>
+          <span className="squad-index"><MaterialIcon name="groups"/></span>
+          <div><h3>替补</h3><p>{event.totalSubstitutes} 人</p></div>
+          {myReg?.isSubstitute ? <span className="md-status enlisted">替补中</span> :
+           open && !myReg && <button onClick={() => onRegister(null,true)}
+             className="md-btn md-btn-outlined" disabled={pending}>加入替补</button>}
+        </header>
+        {adminReload && <SubstitutePicker detail event={event} busy={pending} reload={adminReload}/>}
+        <div className="squad-members">
+          {event.substitutes.map(m => <MemberChip key={m.userId} member={m} isMe={m.userId === myUserId}/>)}
+          {!event.substitutes.length && <span>暂无替补</span>}
         </div>
-      </div>
-
-      {/* 我的报名操作 */}
-      {myReg && !isArchived && (
-        <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--md-sys-color-outline-variant)", display: "flex", justifyContent: "center" }}>
-          <button onClick={onCancel} className="md-btn md-btn-error" disabled={pending}>
-            取消报名
-          </button>
-        </div>
-      )}
-    </div>
+      </article>
+    </section>
   );
 }
 
-// 成员 chip - 点击跳转到队员详情页
 function MemberChip({ member, isMe }: { member: EventMember; isMe?: boolean }) {
-  const duty = member.duties.find((d) => d.name !== "无");
-  const abilityLabels = member.abilities.map((a) => a.name).slice(0, 3);
+  const duty = member.duties.find(d => d.name !== "无");
+  const abilityLabels = member.abilities.map(a => a.name).slice(0,3);
   return (
-    <Link
-      href={`/members/${member.userId}`}
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 4,
-        padding: "4px 10px",
-        borderRadius: 16,
-        background: isMe ? "var(--md-sys-color-secondary-container)" : "var(--md-sys-state-layer-hover)",
-        border: `1px solid ${isMe ? "var(--md-sys-color-primary)" : "var(--md-sys-color-outline-variant)"}`,
-        fontSize: 12,
-        color: isMe ? "var(--md-sys-color-primary)" : "var(--md-sys-color-on-surface)",
-        textDecoration: "none",
-        cursor: "pointer",
-      }}
-    >
-      <span style={{ fontWeight: 500 }}>{member.nickname}</span>
-      {duty && (
-        <span style={{ fontSize: 10, color: "var(--md-sys-color-warning)", padding: "0 4px", borderLeft: "1px solid var(--md-sys-color-outline-variant)" }}>
-          {duty.name}
-        </span>
-      )}
-      {abilityLabels.length > 0 && (
-        <span style={{ fontSize: 10, color: "var(--md-sys-color-on-surface-muted)", padding: "0 0 0 4px", borderLeft: "1px solid var(--md-sys-color-outline-variant)" }}>
-          {abilityLabels.join("·")}
-        </span>
-      )}
+    <Link href={`/members/${member.userId}`} prefetch={false} data-me={isMe} transitionTypes={["nav-forward"]}>
+      <strong>{member.nickname}</strong>
+      {duty && <b>{duty.name}</b>}
+      {abilityLabels.length > 0 && <span>{abilityLabels.join(" · ")}</span>}
     </Link>
   );
 }

@@ -15,32 +15,12 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "flex-end",
-        flexWrap: "wrap",
-        gap: 12,
-      }}
-    >
-      <div style={{ minWidth: 0 }}>
-        <h1
-          className="md-typescale-headline-small"
-          style={{ fontWeight: 600, color: "var(--md-sys-color-on-surface)" }}
-        >
-          {title}
-        </h1>
-        {description && (
-          <p
-            className="md-typescale-body-small"
-            style={{ color: "var(--md-sys-color-on-surface-variant)", marginTop: 4 }}
-          >
-            {description}
-          </p>
-        )}
+    <header className="md-page-header">
+      <div>
+        <h1>{title}</h1>
+        {description && <p>{description}</p>}
       </div>
-      {actions && <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>{actions}</div>}
-    </div>
+      {actions && <div className="header-tools">{actions}</div>}
+    </header>
   );
 }

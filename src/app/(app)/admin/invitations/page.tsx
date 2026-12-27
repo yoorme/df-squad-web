@@ -188,8 +188,8 @@ export default function AdminInvitationsPage() {
         }
       >
         <div>
-          <label className="md-label">可用次数</label>
-          <input
+          <label className="md-label" htmlFor="uses">可用次数</label>
+          <input id="uses"
             className="md-input"
             type="number"
             min={1}

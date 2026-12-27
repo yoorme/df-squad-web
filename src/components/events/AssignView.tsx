@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import useSWR from "swr";
 import {
   DndContext,
@@ -12,8 +12,12 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { useToast } from "@/components/ui/Toast";
+import { Modal } from "@/components/ui/Modal";
+import { MaterialIcon } from "@/components/icons/MaterialIcon";
 import { formatDateTime } from "@/lib/constants";
 import { fetcher } from "@/lib/fetcher";
+import { apiJson } from "@/lib/client-api";
+import { SubstitutePicker } from "./SubstitutePicker";
 
 interface Ability { id: string; name: string; category: string; }
 interface Duty { id: string; name: string; }
@@ -35,11 +39,14 @@ interface Squad {
 }
 interface EventDetail {
   id: string;
+  status: "UPCOMING" | "ARCHIVED";
   title: string;
   eventTime: string;
   squads: Squad[];
   substitutes: Member[];
 }
+
+const PickMember = createContext<(member: Member) => void>(() => {});
 
 interface Props {
   eventId: string;
@@ -57,6 +64,7 @@ export function AssignView({ eventId, onClose }: Props) {
   const toast = useToast();
   const [event, setEvent] = useState<EventDetail | null>(null);
   const [saving, setSaving] = useState(false);
+  const [picked, setPicked] = useState<Member | null>(null);
 
   // 服务器当前分布快照：registrationId → squadId（null = 替补池）。
   // 用 state 而非 ref：待保存变更需要在渲染期读取它参与计算
@@ -74,6 +82,9 @@ export function AssignView({ eventId, onClose }: Props) {
     error: loadError,
     mutate: load,
   } = useSWR<EventDetail>(`/api/events?id=${encodeURIComponent(eventId)}`, fetcher, {
+    // 每次展开都重新初始化编辑快照，包括短时间内收起再展开。
+    dedupingInterval: 0,
+    errorRetryCount: 2,
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
     onSuccess: (data) => {
@@ -86,8 +97,12 @@ export function AssignView({ eventId, onClose }: Props) {
   const handleDragEnd = (dragEvent: DragEndEvent) => {
     const { active, over } = dragEvent;
     if (!over) return;
-    const regId = String(active.id);
-    const targetId = String(over.id); // "sub" 或 squad.id
+    move(String(active.id),String(over.id));
+  };
+
+  // 点选和拖放走同一套调队、容量校验与保存流程。
+  function move(regId: string, targetId: string) {
+    setPicked(null);
     const targetSquadId = targetId === "sub" ? null : targetId;
 
     if (!event) return;
@@ -149,11 +164,8 @@ export function AssignView({ eventId, onClose }: Props) {
   })();
 
   // 自动保存：合规（无超容）且有变更时触发。
-  // saveNonce 在每次保存结束（无论成败）后 +1 并作为依赖：
-  // 保存进行中用户继续拖拽时本次 effect 会因 savingRef 提前返回，
-  // 若无 nonce，保存结束后不会再次触发，未保存的变更将被静默丢弃
+  // 保存成功更新 serverMap，唤醒保存期间的后续拖动。失败时只刷新名单，不重放旧请求。
   const savingRef = useRef(false);
-  const [saveNonce, setSaveNonce] = useState(0);
   useEffect(() => {
     if (!event || savingRef.current) return;
     if (overfullSquads.length > 0 || pendingMoves.length === 0) return;
@@ -162,38 +174,30 @@ export function AssignView({ eventId, onClose }: Props) {
       savingRef.current = true;
       setSaving(true);
       try {
-        const res = await fetch("/api/events/assign", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ eventId: event.id, moves: pendingMoves }),
-        });
-        const data = await res.json();
+        const data = await apiJson<{ updated?: number }>("/api/events/assign", "PATCH",
+          { eventId: event.id, moves: pendingMoves });
         if (data.ok) {
           // 同步服务器快照
           const map = new Map(serverMap ?? []);
           for (const mv of pendingMoves) map.set(mv.registrationId, mv.targetSquadId);
           setServerMap(map);
-          if (data.data?.updated > 0) toast("已自动保存", "success");
+          if (data.data.updated) toast("已自动保存", "success");
         } else {
-          toast(data.error || "保存失败，已回滚", "error");
-          load(); // 回滚到服务器状态
+          toast(data.error || "保存失败，请重新确认名单", "error");
+          setPicked(null);
+          setServerMap(null);
+          setEvent(null);
+          await load();
         }
-      } catch {
-        toast("网络错误，已回滚", "error");
-        load();
       } finally {
         savingRef.current = false;
         setSaving(false);
-        // 唤醒 effect 再跑一次：保存期间产生的新拖拽会在这一次被提交
-        setSaveNonce((n) => n + 1);
       }
     };
     doSave();
-    // 依赖 event 与 saveNonce 即可：pendingMoves / overfullSquads 由 event 与
-    // serverMap 派生，而 serverMap 只在「保存成功」或「SWR 拉取成功（同时更新 event）」
-    // 时变化，两种情况都已由这两个依赖覆盖。把派生值放进依赖会导致保存后重复触发。
+    // pendingMoves 和 overfullSquads 完全由 event 与 serverMap 派生。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [event, saveNonce]);
+  }, [event, serverMap]);
 
   if (loading) {
     return <div style={{ textAlign: "center", padding: 40, color: "var(--md-sys-color-on-surface-variant)" }}>加载中...</div>;
@@ -218,7 +222,7 @@ export function AssignView({ eventId, onClose }: Props) {
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
         <div style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)" }}>
-          拖拽队员卡片在分队间移动 · {formatDateTime(event.eventTime)}
+          点选队员或拖动手柄调整分队 · {formatDateTime(event.eventTime)}
           {saving && <span style={{ marginLeft: 8, color: "var(--md-sys-color-primary)" }}>保存中...</span>}
           {!saving && overfullSquads.length === 0 && pendingMoves.length === 0 && (
             <span style={{ marginLeft: 8, color: "var(--md-sys-color-success)" }}>已保存</span>
@@ -249,16 +253,36 @@ export function AssignView({ eventId, onClose }: Props) {
         </div>
       )}
 
+      <PickMember.Provider value={setPicked}>
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(260px,100%), 1fr))", gap: 12 }}>
           {event.squads.map((s) => (
             <SquadColumn key={s.id} squad={s} />
           ))}
         </div>
 
         {/* 替补池 */}
-        <SubstituteColumn substitutes={event.substitutes} />
+        <SubstituteColumn substitutes={event.substitutes}>
+          <SubstitutePicker event={event} busy={saving || pendingMoves.length > 0} reload={load}/>
+        </SubstituteColumn>
       </DndContext>
+      </PickMember.Provider>
+      <Modal open={!!picked} title="调整分队" onClose={() => setPicked(null)} maxWidth="440px">
+        {picked && <div className="move-targets">
+          <p>将 <b>{picked.nickname}</b> 调至</p>
+          {event.squads.map(s => {
+            const here = s.members.some(m => m.registrationId === picked.registrationId);
+            return <button className="md-btn" key={s.id} disabled={here}
+              onClick={() => move(picked.registrationId,s.id)}>
+              第 {s.index} 队 · {s.nature.name}
+              <span>{here ? "当前分队" : `${s.registeredCount}/${s.capacity}`}</span>
+            </button>;
+          })}
+          <button className="md-btn" disabled={event.substitutes.some(m => m.registrationId === picked.registrationId)}
+            onClick={() => move(picked.registrationId,"sub")}>替补<span>{event.substitutes.length} 人</span></button>
+          <small>分队超员时暂存调整，人数合规后自动保存。</small>
+        </div>}
+      </Modal>
     </div>
   );
 }
@@ -333,7 +357,7 @@ function SquadColumn({ squad }: { squad: Squad }) {
 }
 
 // 替补池：可放置区域
-function SubstituteColumn({ substitutes }: { substitutes: Member[] }) {
+function SubstituteColumn({ substitutes, children }: { substitutes: Member[]; children: ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: "sub" });
 
   return (
@@ -353,13 +377,13 @@ function SubstituteColumn({ substitutes }: { substitutes: Member[] }) {
           "background-color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard), border-color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard)",
       }}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-        <span style={{ fontSize: 13, fontWeight: 600 }}>替补池</span>
-        <span style={{ fontSize: 11, color: "var(--md-sys-color-on-surface-variant)" }}>{substitutes.length} 人</span>
+      <div className="reserve-header">
+        <h3>替补池 <span>{substitutes.length} 人</span></h3>
+        {children}
       </div>
       {substitutes.length === 0 ? (
         <div style={{ fontSize: 12, color: "var(--md-sys-color-on-surface-muted)", textAlign: "center", padding: 12 }}>
-          拖拽队员到此降为替补
+          暂无替补，可将已报名队员拖到这里
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -372,40 +396,22 @@ function SubstituteColumn({ substitutes }: { substitutes: Member[] }) {
 
 // 队员卡片：可拖拽
 function MemberCard({ member }: { member: Member }) {
+  const pick = useContext(PickMember);
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: member.registrationId });
-  const duty = member.duties.find((d) => d.name !== "无");
-  const abilityLabels = member.abilities.map((a) => a.name).slice(0, 3);
-
+  const duty = member.duties.find(d => d.name !== "无");
+  const skills = member.abilities.map(a => a.name).slice(0,3).join(" · ");
   return (
-    <div
-      ref={setNodeRef}
-      {...attributes}
-      {...listeners}
-      style={{
-        background: "var(--md-sys-color-surface-container-high)",
-        border: `1px solid ${
-          isDragging ? "var(--md-sys-color-primary)" : "var(--md-sys-color-outline-variant)"
-        }`,
-        borderRadius: "var(--md-sys-shape-corner-small)",
-        padding: "8px 12px",
-        cursor: "grab",
-        opacity: isDragging ? 0.6 : 1,
-        boxShadow: isDragging ? "var(--md-sys-elevation-level2)" : "none",
-        transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
-        touchAction: "none",
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-        <span style={{ fontSize: 13, fontWeight: 500 }}>{member.nickname}</span>
-        {duty && (
-          <span style={{ fontSize: 10, color: "var(--md-sys-color-warning)" }}>{duty.name}</span>
-        )}
-      </div>
-      {abilityLabels.length > 0 && (
-        <div style={{ fontSize: 10, color: "var(--md-sys-color-on-surface-muted)", marginTop: 2 }}>
-          {abilityLabels.join("·")}
-        </div>
-      )}
+    <div ref={setNodeRef} className="move-card" data-dragging={isDragging}
+      style={{ transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined }}>
+      <button type="button" onClick={() => pick(member)} aria-haspopup="dialog" aria-label={`调整${member.nickname}的分队`}>
+        <strong>{member.nickname}</strong>
+        {duty && <span>{duty.name}</span>}
+        {skills && <small>{skills}</small>}
+      </button>
+      <button type="button" {...attributes} {...listeners} className="md-icon-btn"
+        aria-label={`拖动${member.nickname}`} onClick={() => pick(member)}>
+        <MaterialIcon name="drag_indicator" size={20}/>
+      </button>
     </div>
   );
 }

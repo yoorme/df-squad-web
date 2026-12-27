@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
+import { AuthPanel, AuthField, AuthSubmit } from "@/components/layout/AuthPanel";
 import { signIn } from "next-auth/react";
 import { useToast } from "@/components/ui/Toast";
-import { prefixDisplayName } from "@/lib/constants";
+
 
 interface LoginFormProps {
   teamPrefix: string;
@@ -33,7 +33,7 @@ export function LoginForm({ teamPrefix, iconVersion }: LoginFormProps) {
   const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"));
   const toast = useToast();
 
-  const displayName = prefixDisplayName(teamPrefix);
+  const [error, setError] = useState("");
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -41,142 +41,41 @@ export function LoginForm({ teamPrefix, iconVersion }: LoginFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username.trim() || !password) {
-      toast("请填写用户名和密码", "warning");
+    if (loading) return;
+    if (!username.trim()) {
+      setError("请填写昵称");
+      document.getElementById("login-username")?.focus();
       return;
     }
     setLoading(true);
-    // 输入框按前缀分离展示，提交时拼成完整用户名（auth 侧也兼容带前缀输入）
-    const res = await signIn("credentials", {
-      username: teamPrefix + username.trim(),
-      password,
-      redirect: false,
-    });
-    setLoading(false);
-    if (res?.error) {
-      toast("用户不存在或者密码错误", "error");
-      return;
+    setError("");
+    try {
+      // 服务端兼容昵称及「战队前缀 + 昵称」，允许密码管理器填入完整用户名。
+      const res = await signIn("credentials", { username: username.trim(), password, redirect: false });
+      if (!res?.ok || res.error) {
+        setError("昵称或密码有误，请检查后重试");
+        document.getElementById("login-username")?.focus();
+        setLoading(false);
+        return;
+      }
+      toast("登录成功", "success");
+      router.replace(callbackUrl);
+      router.refresh();
+    } catch {
+      setError("暂时无法登录，请检查网络后重试");
+      setLoading(false);
     }
-    toast("登录成功", "success");
-    router.push(callbackUrl);
-    router.refresh();
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 16,
-        // M3 表面 + 主色色调（surface 上的大色块，替代旧版渐变）
-        background:
-          "radial-gradient(1200px 600px at 50% -10%, var(--md-sys-color-primary-container) 0%, transparent 60%), var(--md-sys-color-surface)",
-      }}
-    >
-      <div
-        className="md-page-enter"
-        style={{
-          width: "100%",
-          maxWidth: 400,
-          padding: 32,
-          background: "var(--md-sys-color-surface-container-low)",
-          borderRadius: "var(--md-sys-shape-corner-extra-large)",
-          boxShadow: "var(--md-sys-elevation-level2)",
-        }}
-      >
-        <div style={{ textAlign: "center", marginBottom: 28 }}>
-          {/* 战队图标：始终显示管理后台配置的图标（自定义优先，无则默认）；
-              v= 版本号在更换图标后变化，刷新页面即可绕过浏览器缓存 */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`/favicon.ico?v=${iconVersion}`}
-            alt="战队图标"
-            width={64}
-            height={64}
-            style={{
-              marginBottom: 16,
-              borderRadius: 16,
-              imageRendering: "pixelated",
-              background: "var(--md-sys-color-surface-container-high)",
-              padding: 4,
-            }}
-          />
-          <h1 className="md-typescale-title-large" style={{ fontWeight: 600, marginBottom: 4 }}>
-            {displayName}战队报名系统
-          </h1>
-          <p className="md-typescale-body-small" style={{ color: "var(--md-sys-color-on-surface-variant)" }}>
-            三角洲行动{displayName ? ` ${displayName} ` : ""}战队
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <div>
-            <label className="md-label" htmlFor="login-username">
-              昵称
-            </label>
-            <div className="md-field-group">
-              {teamPrefix && <span className="md-field-prefix">{teamPrefix}</span>}
-              <input
-                id="login-username"
-                className="md-input"
-                type="text"
-                placeholder="请输入昵称"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                autoFocus
-                autoComplete="username"
-              />
-            </div>
-          </div>
-          <div>
-            <label className="md-label" htmlFor="login-password">
-              密码
-            </label>
-            <input
-              id="login-password"
-              className="md-input"
-              type="password"
-              placeholder="请输入密码"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-            />
-          </div>
-          <button
-            type="submit"
-            className="md-btn md-btn-filled"
-            disabled={loading}
-            style={{ marginTop: 4, height: 48 }}
-          >
-            {loading && <span className="md-spinner" style={{ width: 18, height: 18, borderWidth: 2 }} aria-hidden />}
-            {loading ? "登录中..." : "登录"}
-          </button>
-        </form>
-
-        <div
-          style={{
-            marginTop: 20,
-            textAlign: "center",
-            fontSize: 13,
-            color: "var(--md-sys-color-on-surface-variant)",
-          }}
-        >
-          还没有账号？
-          <Link
-            href="/register"
-            style={{
-              color: "var(--md-sys-color-primary)",
-              marginLeft: 4,
-              textDecoration: "none",
-              fontWeight: 500,
-            }}
-          >
-            凭邀请码注册
-          </Link>
-        </div>
-      </div>
-    </div>
+    <AuthPanel teamPrefix={teamPrefix} iconVersion={iconVersion}>
+      <form onSubmit={handleSubmit} onInput={() => setError("")}>
+        <AuthField id="login-username" kind="nickname" label="昵称" placeholder="请输入昵称" prefix={teamPrefix}
+          value={username} setValue={setUsername} invalid={!!error} />
+        <AuthField id="login-password" kind="password" label="密码" placeholder="请输入密码"
+          value={password} setValue={setPassword}/>
+        <AuthSubmit loading={loading} error={error} />
+      </form>
+    </AuthPanel>
   );
 }

@@ -27,10 +27,12 @@ export const authConfig: NextAuthConfig = {
         password: {},
       },
       async authorize(credentials) {
-        const verified = await verifyCredentials(
-          String(credentials?.username ?? ""),
-          String(credentials?.password ?? "")
-        );
+        const username = typeof credentials?.username === "string" ? credentials.username.trim() : "";
+        const password = typeof credentials?.password === "string" ? credentials.password : "";
+        // 登录仍兼容历史长密码，但拒绝异常大的输入，避免无效请求进入 bcrypt。
+        if (!username || !password || [...username].length > 128 ||
+            Buffer.byteLength(password, "utf8") > 4096) return null;
+        const verified = await verifyCredentials(username, password);
         if (!verified) return null;
         // name 供 NextAuth 写入 JWT（session.user.name 展示完整用户名）
         return {
@@ -59,13 +61,14 @@ export const authConfig: NextAuthConfig = {
       if (trigger === "update" && token.id) {
         const dbUser = await prisma.user.findUnique({
           where: { id: token.id as string },
+          select: { username: true, nickname: true, role: true, tokenVersion: true, disabled: true },
         });
-        if (dbUser) {
-          token.name = dbUser.username;
-          token.nickname = dbUser.nickname;
-          token.role = dbUser.role;
-          token.ver = dbUser.tokenVersion;
-        }
+        // 刷新资料不能把已经失效的会话升级到改密后的版本。
+        if (!dbUser || dbUser.disabled || dbUser.tokenVersion !== (token.ver ?? 0)) return null;
+        token.name = dbUser.username;
+        token.nickname = dbUser.nickname;
+        token.role = dbUser.role;
+        token.ver = dbUser.tokenVersion;
       }
       return token;
     },

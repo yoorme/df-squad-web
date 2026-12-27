@@ -2,15 +2,16 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { AuthPanel, AuthField, AuthSubmit } from "@/components/layout/AuthPanel";
 import { signIn } from "next-auth/react";
 import { useToast } from "@/components/ui/Toast";
 
 interface RegisterFormProps {
   teamPrefix: string;
+  iconVersion: number;
 }
 
-export function RegisterForm({ teamPrefix }: RegisterFormProps) {
+export function RegisterForm({ teamPrefix, iconVersion }: RegisterFormProps) {
   const router = useRouter();
   const toast = useToast();
 
@@ -20,25 +21,21 @@ export function RegisterForm({ teamPrefix }: RegisterFormProps) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [error, setError] = useState({ id: "", text: "" });
+  function fail(id: string, text: string) {
+    setError({ id, text });
+    document.getElementById(id)?.focus();
+    setLoading(false);
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!invitationCode.trim() || !nickname.trim() || !password) {
-      toast("请填写所有字段", "warning");
-      return;
-    }
-    if (teamPrefix && nickname.trim().startsWith(teamPrefix)) {
-      toast(`昵称无需填写「${teamPrefix}」前缀`, "warning");
-      return;
-    }
-    if (password.length < 6) {
-      toast("密码至少 6 位", "warning");
-      return;
-    }
-    if (password !== confirmPassword) {
-      toast("两次密码不一致", "warning");
-      return;
-    }
-
+    if (loading) return;
+    if (!invitationCode.trim()) return fail("reg-invite", "请填写邀请码");
+    if (!nickname.trim()) return fail("reg-nickname", "请填写昵称");
+    if (teamPrefix && nickname.trim().startsWith(teamPrefix)) return fail("reg-nickname", "无需重复填写战队前缀");
+    if (password.length < 6) return fail("reg-password", "密码至少需要 6 位");
+    if (password !== confirmPassword) return fail("reg-confirm", "两次输入的密码不一致");
     setLoading(true);
     try {
       const res = await fetch("/api/auth/register", {
@@ -52,142 +49,34 @@ export function RegisterForm({ teamPrefix }: RegisterFormProps) {
       });
       const data = await res.json();
       if (!data.ok) {
-        toast(data.error || "注册失败", "error");
-        setLoading(false);
+        fail("reg-invite", data.error || "注册失败，请检查填写的信息");
         return;
       }
-      toast("注册成功，正在登录...", "success");
-      // 自动登录
-      await signIn("credentials", {
-        username: data.data.username,
-        password,
-        redirect: false,
-      });
-      router.push("/");
+      toast("注册成功，正在登录…", "success");
+      const login = await signIn("credentials", {
+        username: data.data.username, password, redirect: false,
+      }).catch(() => null);
+      if (!login?.ok || login.error) toast("注册成功，请使用新账号登录", "info");
+      router.replace(login?.ok && !login.error ? "/events" : "/login");
       router.refresh();
     } catch {
-      toast("网络错误", "error");
-      setLoading(false);
+      fail("reg-invite", "网络连接失败，请稍后重试");
     }
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 16,
-        // M3 表面 + 主色色调（surface 上的大色块，替代旧版渐变）
-        background:
-          "radial-gradient(1200px 600px at 50% -10%, var(--md-sys-color-primary-container) 0%, transparent 60%), var(--md-sys-color-surface)",
-      }}
-    >
-      <div
-        className="md-page-enter"
-        style={{
-          width: "100%",
-          maxWidth: 420,
-          padding: 32,
-          background: "var(--md-sys-color-surface-container-low)",
-          borderRadius: "var(--md-sys-shape-corner-extra-large)",
-          boxShadow: "var(--md-sys-elevation-level2)",
-        }}
-      >
-        <div style={{ textAlign: "center", marginBottom: 28 }}>
-          <h1 className="md-typescale-title-large" style={{ fontWeight: 600, marginBottom: 4 }}>
-            队员注册
-          </h1>
-          <p className="md-typescale-body-small" style={{ color: "var(--md-sys-color-on-surface-variant)" }}>
-            需要从管理员处获取邀请码
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div>
-            <label className="md-label">邀请码</label>
-            <input
-              className="md-input"
-              type="text"
-              placeholder="请输入邀请码"
-              value={invitationCode}
-              onChange={(e) => setInvitationCode(e.target.value)}
-              autoFocus
-            />
-          </div>
-          <div>
-            <label className="md-label" htmlFor="reg-nickname">昵称</label>
-            <div className="md-field-group">
-              {teamPrefix && <span className="md-field-prefix">{teamPrefix}</span>}
-              <input
-                id="reg-nickname"
-                className="md-input"
-                type="text"
-                placeholder="请输入昵称"
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                autoComplete="username"
-              />
-            </div>
-          </div>
-          <div>
-            <label className="md-label" htmlFor="reg-password">密码</label>
-            <input
-              id="reg-password"
-              className="md-input"
-              type="password"
-              placeholder="至少 6 位"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="new-password"
-            />
-          </div>
-          <div>
-            <label className="md-label" htmlFor="reg-confirm">确认密码</label>
-            <input
-              id="reg-confirm"
-              className="md-input"
-              type="password"
-              placeholder="请再次输入密码"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              autoComplete="new-password"
-            />
-          </div>
-          <button
-            type="submit"
-            className="md-btn md-btn-filled"
-            disabled={loading}
-            style={{ marginTop: 4, height: 48 }}
-          >
-            {loading && <span className="md-spinner" style={{ width: 18, height: 18, borderWidth: 2 }} aria-hidden />}
-            {loading ? "注册中..." : "注册并登录"}
-          </button>
-        </form>
-
-        <div
-          style={{
-            marginTop: 20,
-            textAlign: "center",
-            fontSize: 13,
-            color: "var(--md-sys-color-on-surface-variant)",
-          }}
-        >
-          已有账号？
-          <Link
-            href="/login"
-            style={{
-              color: "var(--md-sys-color-primary)",
-              marginLeft: 4,
-              textDecoration: "none",
-              fontWeight: 500,
-            }}
-          >
-            返回登录
-          </Link>
-        </div>
-      </div>
-    </div>
+    <AuthPanel register teamPrefix={teamPrefix} iconVersion={iconVersion}>
+      <form onSubmit={handleSubmit} onInput={() => setError({id:"",text:""})}>
+        <AuthField id="reg-invite" label="邀请码" kind="invite" placeholder="请输入战队邀请码"
+          value={invitationCode} setValue={setInvitationCode} invalid={error.id === "reg-invite"}/>
+        <AuthField id="reg-nickname" label="昵称" kind="nickname" prefix={teamPrefix} placeholder="请输入昵称"
+          value={nickname} setValue={setNickname} invalid={error.id === "reg-nickname"}/>
+        <AuthField id="reg-password" label="密码" kind="new-password" placeholder="至少 6 位"
+          value={password} setValue={setPassword} invalid={error.id === "reg-password"}/>
+        <AuthField id="reg-confirm" label="确认密码" kind="new-password" placeholder="请再次输入密码"
+          value={confirmPassword} setValue={setConfirmPassword} invalid={error.id === "reg-confirm"}/>
+        <AuthSubmit loading={loading} error={error.text} register />
+      </form>
+    </AuthPanel>
   );
 }

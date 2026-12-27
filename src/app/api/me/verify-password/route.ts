@@ -3,7 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth-server";
 import { ok, fail, withErrorHandler } from "@/lib/api";
 import { rateLimit } from "@/lib/rate-limit";
+import { readJsonObject } from "@/lib/json-body";
 import bcrypt from "bcryptjs";
+
+const LOGIN_PASSWORD_MAX_BYTES = 4096;
 
 // 校验原密码（限流：5 次/分钟/用户，防止在线爆破）
 export const POST = withErrorHandler(async (req: NextRequest) => {
@@ -11,9 +14,10 @@ export const POST = withErrorHandler(async (req: NextRequest) => {
   const rl = rateLimit(`verify-pwd:${user.id}`, 5, 60_000);
   if (!rl.success) return fail("尝试过于频繁，请稍后再试", 429);
 
-  const body = await req.json();
-  const password = String(body?.password ?? "");
+  const body = await readJsonObject(req, 8 * 1024);
+  const password = typeof body.password === "string" ? body.password : "";
   if (!password) return fail("请输入密码");
+  if (Buffer.byteLength(password, "utf8") > LOGIN_PASSWORD_MAX_BYTES) return fail("原密码错误");
 
   const detail = await prisma.user.findUnique({
     where: { id: user.id },

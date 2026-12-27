@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readFile } from "fs/promises";
+import { open } from "fs/promises";
 import path from "path";
 import { getUploadDir } from "@/lib/upload-dir";
 
@@ -14,7 +14,7 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ path: string[] }> }
 ) {
   const { path: segments } = await params;
@@ -32,17 +32,44 @@ export async function GET(
     return NextResponse.json({ error: "不支持的文件类型" }, { status: 400 });
   }
 
+  const file = await open(filePath, "r").catch(() => null);
+  if (!file) return NextResponse.json({ error: "文件不存在" }, { status: 404 });
   try {
-    const data = await readFile(filePath);
-    return new NextResponse(new Uint8Array(data), {
+    const stat = await file.stat();
+    if (!stat.isFile()) {
+      await file.close();
+      return NextResponse.json({ error: "文件不存在" }, { status: 404 });
+    }
+    if (new URL(req.url).searchParams.get("thumb") === "1" && ["jpg", "png", "webp"].includes(ext)) {
+      const preview = await import("@/lib/thumbnail")
+        .then(({ thumbnail }) => thumbnail(filePath, stat.size))
+        .catch(() => null);
+      if (preview) {
+        await file.close();
+        return new NextResponse(new Uint8Array(preview), {
+          headers: {
+            "Content-Type": "image/webp",
+            "Content-Length": String(preview.length),
+            "Cache-Control": "public, max-age=31536000, immutable",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      }
+    }
+    // Node 24 按下游需求读取，流完成或取消时关闭文件。
+    // @types/node 和 DOM 对同一 Web Stream 的异步迭代器声明不同。
+    const body = file.readableWebStream({ autoClose: true }) as ReadableStream<Uint8Array>;
+    return new NextResponse(body, {
       headers: {
         "Content-Type": contentType,
+        "Content-Length": String(stat.size),
         // 文件名为 UUID 永不复用，可安全长缓存
         "Cache-Control": "public, max-age=31536000, immutable",
         "X-Content-Type-Options": "nosniff",
       },
     });
   } catch {
+    await file.close();
     return NextResponse.json({ error: "文件不存在" }, { status: 404 });
   }
 }

@@ -31,6 +31,8 @@ model User {
   announcements      Announcement[]
   events             Event[]
   invitationCodes    InvitationCode[]
+  timePolls          TimePoll[]
+  timeVotes          TimeVote[]
 
   abilities  UserAbility[]
   duties     UserDuty[]
@@ -285,6 +287,41 @@ model Registration {
 enum RegStatus {
   REGISTERED
   CANCELLED
+}
+
+// 赛前独立统计，不需要先创建有开赛时间的 Event。
+model TimePoll {
+  id          String           @id @default(cuid())
+  title       String           @db.VarChar(80)
+  createdAt   DateTime         @default(now())
+  closedAt    DateTime?
+  isArchived  Boolean          @default(false) // 归档：仅管理员可见（时间统计的已归档列表）
+  createdById String?
+  createdBy   User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  options     TimePollOption[]
+
+  @@index([createdAt, id])
+}
+
+model TimePollOption {
+  id     String     @id @default(cuid())
+  pollId String
+  poll   TimePoll   @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  // 北京时间的日历值 YYYY-MM-DD 或 YYYY-MM-DDTHH:mm。仅日期不能折算成午夜。
+  slot   String     @db.VarChar(16)
+  votes  TimeVote[]
+
+  @@unique([pollId, slot])
+}
+
+model TimeVote {
+  optionId String
+  userId   String
+  option   TimePollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([optionId, userId])
+  @@index([userId])
 }
 
 // ============ 移动端推送（App）============

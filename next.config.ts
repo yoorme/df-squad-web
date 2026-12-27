@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
     root: __dirname,
   },
   experimental: {
+    // 管理页等低频路由在首次访问时加载，降低启动期常驻内存。
+    preloadEntriesOnStart: false,
     // React 19.2 <ViewTransition>：路由切换 / 加载完成 / 同路由内容切换的
     // Material Design 3 动效（shared axis · fade through），
     // CSS 动画定义见 globals.css 第 16 节；不支持的浏览器自动降级为无动画

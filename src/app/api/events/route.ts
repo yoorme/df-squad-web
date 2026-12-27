@@ -1,3 +1,4 @@
+import { listPage, pageResult } from "@/lib/list-page";
 import { NextRequest } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -8,48 +9,45 @@ import { autoArchiveExpiredEvents } from "@/lib/event-auto-archive";
 import { parseEventTimeLocal } from "@/lib/event-time";
 import { pushNewEvent } from "@/lib/push";
 
-// 事件详情查询的完整 payload 类型（含 squads/registrations/user 关联）
-type EventDetailPayload = Prisma.EventGetPayload<{
-  include: {
-    nature: true;
-    name: true;
-    map: true;
-    squads: {
-      orderBy: { index: "asc" };
-      include: {
-        nature: true;
-        registrations: {
-          where: { status: "REGISTERED" };
-          include: {
-            user: {
-              select: {
-                id: true;
-                username: true;
-                nickname: true;
-                abilities: { include: { ability: true } };
-                duties: { include: { duty: true } };
-              };
-            };
-          };
-        };
-      };
-    };
-    registrations: {
-      where: { status: "REGISTERED"; squadId: null };
-      include: {
-        user: {
-          select: {
-            id: true;
-            username: true;
-            nickname: true;
-            abilities: { include: { ability: true } };
-            duties: { include: { duty: true } };
-          };
-        };
-      };
-    };
-  };
-}>;
+type EventTag = { id: string; name: string; sortOrder: number; disabled: boolean };
+type EventMember = {
+  id: string;
+  username: string;
+  nickname: string;
+  abilities: (EventTag & { category: string })[];
+  duties: EventTag[];
+};
+type DetailRegistration = {
+  id: string;
+  squadId: string | null;
+  isSubstitute: boolean;
+  createdAt: string;
+  user: EventMember;
+};
+type DetailSquad = {
+  id: string;
+  index: number;
+  capacity: number;
+  nature: EventTag;
+  registrations: DetailRegistration[];
+};
+type EventDetailRow = {
+  id: string;
+  title: string;
+  eventTime: Date;
+  status: string;
+  requiredCount: number;
+  format: string | null;
+  createdAt: Date;
+  customName: string | null;
+  opponent: string | null;
+  nature: EventTag;
+  name: EventTag | null;
+  map: EventTag | null;
+  squads: DetailSquad[];
+  substitutes: DetailRegistration[];
+  myRegistration: { squadId: string | null; isSubstitute: boolean } | null;
+};
 
 // 获取赛事列表
 export const GET = withErrorHandler(async (req: NextRequest) => {
@@ -68,8 +66,112 @@ export const GET = withErrorHandler(async (req: NextRequest) => {
 
   // 单个赛事详情：只查一条，避免拉全量
   if (id) {
-    const e = await prisma.event.findUnique({
-      where: { id },
+    // 单条语句同时读取赛事、分队、替补和本人报名。PostgreSQL 的语句快照
+    // 保证调队提交恰好发生在查询期间时，各部分仍来自同一个时刻，
+    // 也避免 Prisma 嵌套 include 拆成多条语句后出现半新半旧的名单。
+    const [event] = await prisma.$queryRaw<EventDetailRow[]>`
+      WITH members AS MATERIALIZED (
+        SELECT r.id, r."squadId", r."isSubstitute", r."createdAt", r."userId",
+               json_build_object(
+                 'id', u.id, 'username', u.username, 'nickname', u.nickname,
+                 'abilities', COALESCE((
+                   SELECT json_agg(json_build_object(
+                     'id', a.id, 'name', a.name, 'category', a.category,
+                     'sortOrder', a."sortOrder", 'disabled', a.disabled
+                   ) ORDER BY a."sortOrder", a.id)
+                   FROM "UserAbility" ua JOIN "Ability" a ON a.id = ua."abilityId"
+                   WHERE ua."userId" = u.id
+                 ), '[]'::json),
+                 'duties', COALESCE((
+                   SELECT json_agg(json_build_object(
+                     'id', d.id, 'name', d.name, 'sortOrder', d."sortOrder", 'disabled', d.disabled
+                   ) ORDER BY d."sortOrder", d.id)
+                   FROM "UserDuty" ud JOIN "Duty" d ON d.id = ud."dutyId"
+                   WHERE ud."userId" = u.id
+                 ), '[]'::json)
+               ) AS "user"
+        FROM "Registration" r JOIN "User" u ON u.id = r."userId"
+        WHERE r."eventId" = ${id} AND r.status = 'REGISTERED'
+      )
+      SELECT e.id, e.title, e."eventTime", e.status, e."requiredCount", e.format, e."createdAt",
+             e."customName", e.opponent,
+             json_build_object(
+               'id', n.id, 'name', n.name, 'sortOrder', n."sortOrder", 'disabled', n.disabled
+             ) AS nature,
+             CASE WHEN en.id IS NULL THEN NULL ELSE json_build_object(
+               'id', en.id, 'name', en.name, 'sortOrder', en."sortOrder", 'disabled', en.disabled
+             ) END AS name,
+             CASE WHEN em.id IS NULL THEN NULL ELSE json_build_object(
+               'id', em.id, 'name', em.name, 'sortOrder', em."sortOrder", 'disabled', em.disabled
+             ) END AS map,
+             COALESCE((
+               SELECT json_agg(json_build_object(
+                 'id', s.id, 'index', s.index, 'capacity', s.capacity,
+                 'nature', json_build_object(
+                   'id', sn.id, 'name', sn.name, 'sortOrder', sn."sortOrder", 'disabled', sn.disabled
+                 ),
+                 'registrations', COALESCE((
+                   SELECT json_agg(json_build_object(
+                     'id', m.id, 'squadId', m."squadId", 'isSubstitute', m."isSubstitute",
+                     'createdAt', m."createdAt", 'user', m."user"
+                   ) ORDER BY m."createdAt", m.id)
+                   FROM members m WHERE m."squadId" = s.id
+                 ), '[]'::json)
+               ) ORDER BY s.index)
+               FROM "Squad" s JOIN "SquadNature" sn ON sn.id = s."natureId"
+               WHERE s."eventId" = e.id
+             ), '[]'::json) AS squads,
+             COALESCE((
+               SELECT json_agg(json_build_object(
+                 'id', m.id, 'squadId', m."squadId", 'isSubstitute', m."isSubstitute",
+                 'createdAt', m."createdAt", 'user', m."user"
+               ) ORDER BY m."createdAt", m.id)
+               FROM members m WHERE m."squadId" IS NULL
+             ), '[]'::json) AS substitutes,
+             (
+               SELECT json_build_object('squadId', m."squadId", 'isSubstitute', m."isSubstitute")
+               FROM members m WHERE m."userId" = ${user.id}
+               ORDER BY m."createdAt" DESC, m.id DESC LIMIT 1
+             ) AS "myRegistration"
+      FROM "Event" e
+      JOIN "EventNature" n ON n.id = e."natureId"
+      LEFT JOIN "EventName" en ON en.id = e."nameId"
+      LEFT JOIN "EventMap" em ON em.id = e."mapId"
+      WHERE e.id = ${id}
+    `;
+    if (!event) return fail("赛事不存在", 404);
+
+    // 标记已读（幂等），用于导航红点消除
+    await prisma.eventRead
+      .upsert({
+        where: { userId_eventId: { userId: user.id, eventId: event.id } },
+        create: { userId: user.id, eventId: event.id },
+        update: {},
+      })
+      .catch(() => {});
+
+    return ok(serializeEventDetail(event));
+  }
+
+  // 列表模式：精简字段（不拉 members 详情，仅返回计数）
+  const where: Prisma.EventWhereInput = status === "ALL" ? {} : { status };
+  const month = url.searchParams.get("month");
+  if (month !== null) {
+    if (!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month)) return fail("无效的月份");
+    // 北京时间每月 1 日零时至次月 1 日零时，右侧开区间。
+    const [year, number] = month.split("-").map(Number);
+    const boundary = (index: number) => new Date(Date.UTC(year, index, 1, -8));
+    where.eventTime = { gte: boundary(number - 1), lt: boundary(number) };
+  }
+  const page = listPage(req.nextUrl.searchParams);
+  // 列表的人数、我的报名和已读状态同样需要同一快照，避免调队或报名提交
+  // 恰好落在多条查询之间时返回互相矛盾的数据。
+  const { events, myRegistrations, myReads } = await prisma.$transaction(async tx => {
+    const events = await tx.event.findMany({
+      where,
+      ...page,
+      // 网页和新版 App 显式请求升序，保留旧客户端和轮询的默认顺序。
+      orderBy: [{ eventTime: status === "UPCOMING" && url.searchParams.get("order") === "soonest" ? "asc" : "desc" }, { id: "desc" }],
       include: {
         nature: true,
         name: true,
@@ -78,136 +180,69 @@ export const GET = withErrorHandler(async (req: NextRequest) => {
           orderBy: { index: "asc" },
           include: {
             nature: true,
-            registrations: {
-              where: { status: "REGISTERED" },
-              include: {
-                user: {
-                  select: {
-                    id: true,
-                    username: true,
-                    nickname: true,
-                    abilities: { include: { ability: true } },
-                    duties: { include: { duty: true } },
-                  },
-                },
-              },
-            },
+            _count: { select: { registrations: { where: { status: "REGISTERED" } } } },
           },
         },
-        registrations: {
-          where: { status: "REGISTERED", squadId: null },
-          include: {
-            user: {
-              select: {
-                id: true,
-                username: true,
-                nickname: true,
-                abilities: { include: { ability: true } },
-                duties: { include: { duty: true } },
-              },
-            },
+        _count: {
+          select: {
+            registrations: { where: { status: "REGISTERED", squadId: null } },
           },
         },
       },
     });
-    if (!e) return fail("赛事不存在", 404);
 
-    const myReg = await prisma.registration.findFirst({
-      where: { eventId: e.id, userId: user.id, status: "REGISTERED" },
-      select: { squadId: true, isSubstitute: true },
+    // 一次性查询我的所有报名和已读赛事（避免 N+1）。
+    const eventIds = events.map((e) => e.id);
+    if (!eventIds.length) return { events, myRegistrations: [], myReads: [] };
+    const myRegistrations = await tx.registration.findMany({
+      where: { userId: user.id, status: "REGISTERED", eventId: { in: eventIds } },
+      select: { eventId: true, squadId: true, isSubstitute: true },
     });
-
-    // 标记已读（幂等），用于导航红点消除
-    await prisma.eventRead
-      .upsert({
-        where: { userId_eventId: { userId: user.id, eventId: e.id } },
-        create: { userId: user.id, eventId: e.id },
-        update: {},
-      })
-      .catch(() => {});
-
-    return ok(serializeEventDetail(e, myReg));
-  }
-
-  // 列表模式：精简字段（不拉 members 详情，仅返回计数）
-  const where = status === "ALL" ? {} : { status: status as "UPCOMING" | "ARCHIVED" };
-  const events = await prisma.event.findMany({
-    where,
-    orderBy: { eventTime: "desc" },
-    include: {
-      nature: true,
-      name: true,
-      map: true,
-      squads: {
-        orderBy: { index: "asc" },
-        include: {
-          nature: true,
-          _count: { select: { registrations: { where: { status: "REGISTERED" } } } },
-        },
-      },
-      _count: {
-        select: {
-          registrations: { where: { status: "REGISTERED", squadId: null } },
-        },
-      },
-    },
-  });
-
-  // 一次性查询我的所有报名（避免 N+1）
-  const eventIds = events.map((e) => e.id);
-  const myRegistrations = await prisma.registration.findMany({
-    where: { userId: user.id, status: "REGISTERED", eventId: { in: eventIds } },
-    select: { eventId: true, squadId: true, isSubstitute: true },
-  });
+    const myReads = await tx.eventRead.findMany({
+      where: { userId: user.id, eventId: { in: eventIds } },
+      select: { eventId: true },
+    });
+    return { events, myRegistrations, myReads };
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
   const myRegMap = new Map(myRegistrations.map((r) => [r.eventId, r]));
-
-  // 一次性查询我的已读赛事（避免 N+1）
-  const myReads = await prisma.eventRead.findMany({
-    where: { userId: user.id, eventId: { in: eventIds } },
-    select: { eventId: true },
-  });
   const myReadSet = new Set(myReads.map((r) => r.eventId));
 
-  return ok(
-    events.map((e) => ({
-      id: e.id,
-      title: e.title,
-      eventTime: e.eventTime,
-      status: e.status,
-      requiredCount: e.requiredCount,
-      format: e.format,
-      nature: e.nature,
-      name: e.name,
-      customName: e.customName,
-      opponent: e.opponent,
-      map: e.map,
-      createdAt: e.createdAt,
-      isRead: myReadSet.has(e.id),
-      squads: e.squads.map((s) => ({
-        id: s.id,
-        index: s.index,
-        capacity: s.capacity,
-        nature: s.nature,
-        registeredCount: s._count.registrations,
-      })),
-      totalRegistered: e.squads.reduce((sum, s) => sum + s._count.registrations, 0),
-      totalSubstitutes: e._count.registrations,
-      myRegistration: myRegMap.get(e.id) || null,
-    }))
-  );
+  const rows = events.map((e) => ({
+    id: e.id,
+    title: e.title,
+    eventTime: e.eventTime,
+    status: e.status,
+    requiredCount: e.requiredCount,
+    format: e.format,
+    nature: e.nature,
+    name: e.name,
+    customName: e.customName,
+    opponent: e.opponent,
+    map: e.map,
+    createdAt: e.createdAt,
+    isRead: myReadSet.has(e.id),
+    squads: e.squads.map((s) => ({
+      id: s.id,
+      index: s.index,
+      capacity: s.capacity,
+      nature: s.nature,
+      registeredCount: s._count.registrations,
+    })),
+    totalRegistered: e.squads.reduce((sum, s) => sum + s._count.registrations, 0),
+    totalSubstitutes: e._count.registrations,
+    myRegistration: myRegMap.get(e.id) || null,
+  }));
+  return ok(page ? pageResult(rows) : rows);
 });
 
 // 序列化单个赛事详情（含 members + version）
-function serializeEventDetail(
-  e: EventDetailPayload,
-  myReg: { squadId: string | null; isSubstitute: boolean } | null
-) {
+function serializeEventDetail(e: EventDetailRow) {
   const allRegs = [
     ...e.squads.flatMap((s) => s.registrations),
-    ...e.registrations,
+    ...e.substitutes,
   ];
   const version = allRegs
-    .map((r) => `${r.id}:${r.squadId ?? "sub"}:${r.createdAt.getTime()}`)
+    .map((r) => `${r.id}:${r.squadId ?? "sub"}:${new Date(r.createdAt).getTime()}`)
     .sort()
     .join("|");
 
@@ -236,21 +271,21 @@ function serializeEventDetail(
         userId: r.user.id,
         username: r.user.username,
         nickname: r.user.nickname,
-        abilities: r.user.abilities.map((ua) => ua.ability),
-        duties: r.user.duties.map((ud) => ud.duty),
+        abilities: r.user.abilities,
+        duties: r.user.duties,
       })),
     })),
-    substitutes: e.registrations.map((r) => ({
+    substitutes: e.substitutes.map((r) => ({
       registrationId: r.id,
       userId: r.user.id,
       username: r.user.username,
       nickname: r.user.nickname,
-      abilities: r.user.abilities.map((ua) => ua.ability),
-      duties: r.user.duties.map((ud) => ud.duty),
+      abilities: r.user.abilities,
+      duties: r.user.duties,
     })),
     totalRegistered: e.squads.reduce((sum, s) => sum + s.registrations.length, 0),
-    totalSubstitutes: e.registrations.length,
-    myRegistration: myReg,
+    totalSubstitutes: e.substitutes.length,
+    myRegistration: e.myRegistration,
   };
 }
 

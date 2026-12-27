@@ -1,72 +1,31 @@
 import Link from "next/link";
+import { MaterialIcon } from "@/components/icons/MaterialIcon";
+import { PageHeader } from "@/components/ui/PageHeader";
+
+const sections = [
+  ["events", "赛事管理", "创建赛事，调整赛制、地图与分队", "emoji_events"],
+  ["announcements", "公告管理", "发布、编辑与归档战队公告", "campaign"],
+  ["users", "用户管理", "维护成员账号、角色与权限", "groups"],
+  ["invitations", "邀请码管理", "生成邀请码，查看使用情况", "invite"],
+  ["tags", "标签维护", "管理作战能力、干员、地图与分队标签", "list"],
+  ["team", "战队管理", "修改战队名称前缀与队徽", "shield"],
+  ["uploads", "图片管理", "查看公告图片与存储使用情况", "image"],
+] as const;
 
 export default function AdminHome() {
-  const sections = [
-    {
-      href: "/admin/tags",
-      title: "标签维护",
-      desc: "管理能力、职责、干员、赛事性质、赛事名称、分队性质、赛事地图等标签",
-      icon: "🏷️",
-    },
-    {
-      href: "/admin/users",
-      title: "用户管理",
-      desc: "查看队员列表、提升/取消管理员、重置密码、禁用账号",
-      icon: "👥",
-    },
-    {
-      href: "/admin/invitations",
-      title: "邀请码管理",
-      desc: "生成新队员注册邀请码、查看使用情况",
-      icon: "🎫",
-    },
-    {
-      href: "/admin/announcements",
-      title: "公告管理",
-      desc: "发布公告、编辑/删除公告、归档与恢复",
-      icon: "📢",
-    },
-    {
-      href: "/admin/team",
-      title: "战队管理",
-      desc: "修改战队名称前缀、上传战队图标（网页图标）",
-      icon: "🛡️",
-    },
-    {
-      href: "/admin/events",
-      title: "赛事管理",
-      desc: "创建赛事、修改赛事标签、地图与分队性质",
-      icon: "🏆",
-    },
-  ];
-
-  return (
-    <div style={{ maxWidth: 880, margin: "0 auto" }}>
-      <h1 style={{ fontSize: 24, fontWeight: 600, marginBottom: 4 }}>管理后台</h1>
-      <p style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)", marginBottom: 24 }}>
-        管理战队系统各类配置与数据
-      </p>
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 16 }}>
-        {sections.map((s) => (
-          <Link
-            key={s.href}
-            href={s.href}
-            className="md-card md-reveal"
-            style={{
-              padding: 20,
-              textDecoration: "none",
-              color: "inherit",
-              cursor: "pointer",
-              display: "block",
-            }}
-          >
-            <div style={{ fontSize: 28, marginBottom: 8 }}>{s.icon}</div>
-            <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>{s.title}</h3>
-            <p style={{ fontSize: 13, color: "var(--md-sys-color-on-surface-variant)", lineHeight: 1.5 }}>{s.desc}</p>
-          </Link>
-        ))}
-      </div>
+  return <div className="page-stack">
+    <PageHeader title="战队管理" actions={<>
+      <Link href="/admin/announcements/new" className="md-btn"><MaterialIcon name="campaign" size={20}/>发布公告</Link>
+      <Link href="/admin/events/new" className="md-btn md-btn-filled"><MaterialIcon name="add" size={20}/>创建赛事</Link>
+    </>}/>
+    <div className="admin-grid md-stagger">
+      {sections.map(([route,title,desc,icon]) => (
+        <Link key={route} href={`/admin/${route}`} className="md-card" transitionTypes={["nav-forward"]}>
+          <span><MaterialIcon name={icon} size={25}/></span>
+          <div><h2>{title}</h2><p>{desc}</p></div>
+          <MaterialIcon name="keyboard_arrow_right" size={20}/>
+        </Link>
+      ))}
     </div>
-  );
+  </div>;
 }

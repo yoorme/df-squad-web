@@ -1,15 +1,22 @@
 "use client";
 
-import { useState, ViewTransition } from "react";
+import { ViewTransition } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useSWR from "swr";
+import { withPageCache } from "@/components/ui/PageCache";
+import { usePagedList } from "@/components/ui/ListPaging";
 import { formatDateTime } from "@/lib/constants";
 import { fetcher } from "@/lib/fetcher";
+import { navigatePolls, pollPageNumber, pollSource } from "@/lib/poll-navigation";
 import { SkeletonList, ErrorState, Empty } from "@/components/ui/StateView";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedFilter } from "@/components/ui/SegmentedFilter";
 import { MaterialIcon } from "@/components/icons/MaterialIcon";
+import { PollCard } from "@/components/events/PollCard";
+import { PollFeed } from "@/components/events/PollFeed";
+import type { PollSummary } from "@/types/polls";
 
 interface AnnouncementListItem {
   id: string;
@@ -30,122 +37,137 @@ const FILTERS = [
   { value: "all" as const, label: "全部" },
 ];
 
-// 公告列表：默认展示正常公告；管理员可切换 正常/已归档/全部
-// 已归档公告仅管理员可见（普通队员任何 tab 都不会返回）
-export default function AnnouncementsPage() {
-  const { data: session } = useSession();
+// 公告页默认把公告与进行中的时间统计放在同一列表中（时间统计用相同卡片接在公告下）；
+// 页内「时间统计」按钮可切换为只看时间统计，再点恢复。
+export default withPageCache(AnnouncementsPage);
+
+function AnnouncementsPage() {
+  const { data: session, status } = useSession();
   const isAdmin = session?.user?.role === "ADMIN";
+  const router = useRouter();
+  const search = useSearchParams();
+  const onlyPolls = search.get("polls") === "1";
+  const { data, error, isLoading, mutate, filter, setFilter, pager } =
+    usePagedList<AnnouncementListItem, StatusFilter>(
+      onlyPolls || status === "loading" ? null : "/api/announcements", isAdmin ? FILTERS : FILTERS.slice(0, 1));
+  const items = data?.items;
+  const source = search.toString();
 
-  const [filter, setFilter] = useState<StatusFilter>("normal");
+  const pollPage = pollPageNumber(search.get("mixedPage"));
+  const pollLinks = pollSource(search, onlyPolls ? "polls" : "announcements");
+  const showPolls = !onlyPolls && filter !== "archived" && status !== "loading";
+  const polls = useSWR<{ items: PollSummary[]; hasNext: boolean }>(
+    showPolls ? "/api/events/polls?closed=false&page=" + pollPage : null, fetcher,
+    { refreshInterval: 30000 },
+  );
+  const pollItems = polls.data?.items ?? [];
+  const pollsPending = showPolls && !polls.data && !polls.error;
 
-  // SWR：切换筛选时保留上一份数据（keepPreviousData），避免闪屏；
-  // 自动请求去重，快速切换 tab 不会被慢响应覆盖
-  const {
-    data: items,
-    error,
-    isLoading,
-    mutate,
-  } = useSWR<AnnouncementListItem[]>(`/api/announcements?status=${filter}`, fetcher, {
-    keepPreviousData: true,
-  });
+  function togglePolls() {
+    const params = new URLSearchParams(search.toString());
+    if (onlyPolls) params.delete("polls");
+    else params.set("polls", "1");
+    const qs = params.toString();
+    router.replace(qs ? "/announcements?" + qs : "/announcements", { scroll: true });
+  }
+
+  const toggle = (
+    <button type="button" className={onlyPolls ? "md-btn md-btn-filled" : "md-btn md-btn-text"}
+      aria-pressed={onlyPolls} title={onlyPolls ? "恢复显示公告和时间统计" : "只显示时间统计"}
+      onClick={togglePolls}>
+      <MaterialIcon name="schedule" size={19}/>时间统计
+    </button>
+  );
+
+  const emptyAnnouncements = !isLoading && !error && (!items || items.length === 0);
+  const showEmpty = emptyAnnouncements && !pollsPending && !polls.error && pollItems.length === 0;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 880, margin: "0 auto" }}>
+    <div className={onlyPolls ? "md-feed" : "md-feed md-announcement-feed"}>
       <PageHeader
-        title="公告"
-        description="查看战队管理员发布的通知与公告"
-        actions={
-          // 管理员可查看已归档/全部；普通队员只看正常公告
-          isAdmin ? (
+        title={onlyPolls ? "时间统计" : "战队公告"}
+        actions={<>
+          {!onlyPolls && isAdmin && (
             <SegmentedFilter
               options={FILTERS}
               value={filter}
               onChange={setFilter}
               ariaLabel="公告筛选"
             />
-          ) : undefined
-        }
+          )}
+          {toggle}
+          {isAdmin && (
+            <Link href={"/events/polls/new?" + pollLinks} className="md-btn md-btn-filled" transitionTypes={["nav-forward"]}>
+              <MaterialIcon name="add" size={20}/>发起时间统计
+            </Link>
+          )}
+        </>}
       />
 
-      {isLoading && !items ? (
-        <SkeletonList count={4} />
-      ) : error && !items ? (
-        <ErrorState message={error.message || "加载失败"} onRetry={() => mutate()} />
-      ) : !items || items.length === 0 ? (
-        <Empty text={filter === "archived" ? "暂无已归档公告" : "暂无公告"} />
-      ) : (
-        <div className="md-stagger" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {items.map((item) => (
-            <Link
-              key={item.id}
-              href={`/announcements/${item.id}`}
-              className="md-card md-reveal"
-              transitionTypes={["nav-forward"]}
-              style={{
-                padding: 20,
-                display: "block",
-                textDecoration: "none",
-                color: "inherit",
-                cursor: "pointer",
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                    {!item.isRead && (
-                      <span
-                        style={{
-                          width: 8,
-                          height: 8,
-                          background: "var(--md-sys-color-error)",
-                          borderRadius: "50%",
-                          flexShrink: 0,
-                        }}
-                        aria-label="未读"
-                      />
-                    )}
-                    {/* 已归档标签：仅归档的公告展示（类似赛事界面的性质标签） */}
-                    {item.isArchived && (
-                      <span className="md-chip" style={{ fontSize: 11, flexShrink: 0 }}>
-                        已归档
-                      </span>
-                    )}
-                    {/* 共享元素：标题与详情页大标题形变衔接（同 name，见详情页） */}
+      {status === "loading" ? <SkeletonList count={3}/> : onlyPolls ? <PollFeed isAdmin={isAdmin}/> : (
+        <>
+          {isLoading && !items ? (
+            <SkeletonList count={4} />
+          ) : error && !items ? (
+            <ErrorState message={error.message || "加载失败"} onRetry={() => mutate()} />
+          ) : items && items.length > 0 ? (
+            <div className="md-stagger" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {items.map((item) => (
+                <Link
+                  key={item.id}
+                  href={`/announcements/${item.id}${source ? "?"+source : ""}`}
+                  className="md-card md-feed-card md-announcement"
+                  prefetch={false}
+                  transitionTypes={["nav-forward"]}
+                >
+                  <span className="md-feed-icon" data-unread={!item.isRead}>
+                    <MaterialIcon name={item.isArchived ? "archive" : "campaign"} />
+                  </span>
+                  <div>
+                    <div className="md-feed-row">
+                      {!item.isRead && <span className="md-status is-new">未读</span>}
+                      {item.isArchived && <span className="md-status">已归档</span>}
+                      <time dateTime={item.createdAt}>{formatDateTime(item.createdAt)}</time>
+                      {item.updatedAt !== item.createdAt && <span>已更新</span>}
+                    </div>
                     <ViewTransition name={`announcement-title-${item.id}`} share="md-shared-morph">
-                      <h3
-                        className="md-typescale-title-medium"
-                        style={{
-                          fontSize: 16,
-                          fontWeight: 600,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {item.title}
-                      </h3>
+                      <h2 className="md-typescale-title-medium">{item.title}</h2>
                     </ViewTransition>
+                    <p className="md-feed-meta">
+                      {item.author.nickname || item.author.username}
+                      <MaterialIcon name="chat" size={15}/> {item.commentCount} 条留言
+                    </p>
                   </div>
-                  <div
-                    className="md-typescale-body-small"
-                    style={{
-                      color: "var(--md-sys-color-on-surface-variant)",
-                      display: "flex",
-                      gap: 12,
-                      flexWrap: "wrap",
-                    }}
-                  >
-                    <span>{item.author.username}</span>
-                    <span>{formatDateTime(item.createdAt)}</span>
-                    {item.updatedAt !== item.createdAt && <span>已更新</span>}
-                    <span>{item.commentCount} 条留言</span>
-                  </div>
-                </div>
-                <MaterialIcon name="keyboard_arrow_right" size={20} />
-              </div>
-            </Link>
-          ))}
-        </div>
+                  <MaterialIcon name="keyboard_arrow_right" size={20} />
+                </Link>
+              ))}
+            </div>
+          ) : showEmpty ? (
+            <Empty icon={<MaterialIcon name="campaign" size={36} />} text={filter === "archived" ? "暂无已归档公告" : "暂无公告"} />
+          ) : pollsPending ? (
+            <SkeletonList count={2} />
+          ) : null}
+
+          {pager}
+
+          {polls.error && !polls.data ? (
+            <ErrorState message={polls.error.message || "时间统计加载失败"} onRetry={() => polls.mutate()} />
+          ) : pollItems.length > 0 ? (
+            <div id="polls" className="md-stagger" key={pollPage}
+              style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {pollItems.map(poll => <PollCard key={poll.id} poll={poll} source={pollLinks}/>)}
+            </div>
+          ) : null}
+          {showPolls && (pollPage > 1 || polls.data?.hasNext) && (
+            <nav className="md-pager" aria-label="时间统计翻页">
+              <button className="md-btn md-btn-outlined" disabled={pollPage === 1}
+                onClick={() => navigatePolls(pollPage - 1)}>上一页</button>
+              <span aria-current="page">第 {pollPage} 页</span>
+              <button className="md-btn" disabled={!polls.data?.hasNext}
+                onClick={() => navigatePolls(pollPage + 1)}>下一页</button>
+            </nav>
+          )}
+        </>
       )}
     </div>
   );

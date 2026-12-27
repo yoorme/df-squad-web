@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import useSWR from "swr";
+import { withPageCache } from "@/components/ui/PageCache";
+import { usePagedList } from "@/components/ui/ListPaging";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { formatDateTime } from "@/lib/constants";
-import { fetcher } from "@/lib/fetcher";
 import { apiFetch, apiJson } from "@/lib/client-api";
 import { SkeletonList, ErrorState, Empty } from "@/components/ui/StateView";
 import { SegmentedFilter } from "@/components/ui/SegmentedFilter";
@@ -33,18 +32,15 @@ const FILTERS = [
 
 // 公告管理：全部/正常/已归档 tab 切换，支持归档/恢复/编辑/删除
 // 已归档公告仅在此处（及公告列表的管理员视图）可见
-export default function AdminAnnouncementsPage() {
+export default withPageCache(AdminAnnouncementsPage);
+
+function AdminAnnouncementsPage() {
   const toast = useToast();
   const confirm = useConfirm();
 
-  const [filter, setFilter] = useState<StatusFilter>("all");
-
-  const { data, error, isLoading, mutate } = useSWR<{ announcements: AnnouncementItem[] }>(
-    `/api/admin/announcements?status=${filter}`,
-    fetcher,
-    { keepPreviousData: true }
-  );
-  const items = data?.announcements ?? [];
+  const { data, error, isLoading, mutate, filter, setFilter, pager } =
+    usePagedList<AnnouncementItem, StatusFilter>("/api/admin/announcements", FILTERS);
+  const items = data?.items ?? [];
 
   // 归档/恢复
   const handleToggleArchive = async (item: AnnouncementItem) => {
@@ -90,7 +86,7 @@ export default function AdminAnnouncementsPage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}>
         <div>
           <h1 className="md-typescale-headline-small" style={{ fontWeight: 600, marginBottom: 4 }}>公告管理</h1>
-          <p className="md-typescale-body-small" style={{ color: "var(--md-sys-color-on-surface-variant)" }}>共 {items.length} 条公告 · 已归档的公告仅管理员可见</p>
+          <p className="md-typescale-body-small" style={{ color: "var(--md-sys-color-on-surface-variant)" }}>本页 {items.length} 条公告 · 已归档的公告仅管理员可见</p>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <SegmentedFilter options={FILTERS} value={filter} onChange={setFilter} ariaLabel="公告状态筛选" />
@@ -120,7 +116,7 @@ export default function AdminAnnouncementsPage() {
                 opacity: item.isArchived ? 0.75 : 1,
               }}
             >
-              <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ flex: "1 1 280px", minWidth: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                   {/* 已归档标签：仅归档的公告展示 */}
                   {item.isArchived && (
@@ -130,7 +126,7 @@ export default function AdminAnnouncementsPage() {
                   )}
                   <Link
                     href={`/announcements/${item.id}`}
-                    style={{ fontSize: 14, fontWeight: 500, color: "var(--md-sys-color-on-surface)", textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}
+                    style={{ fontSize: 16, fontWeight: 600, minWidth: 0, overflowWrap: "anywhere" }}
                   >
                     {item.title}
                   </Link>
@@ -155,6 +151,8 @@ export default function AdminAnnouncementsPage() {
           ))}
         </div>
       )}
+
+      {pager}
 
       {/* 上传文件管理入口 */}
       <Link
