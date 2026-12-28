@@ -1,57 +1,38 @@
-# 极光推送（JPush）接入指南
+# Android 通知与 JPush 配置
 
-接入厂商推送通道后，App **完全不需要在后台运行**也能即时收到通知（新比赛 / 比赛临近提醒 / 新公告）。
-未接入期间，App 自带 WorkManager 轮询兜底（最短 15 分钟检查一次），功能不受影响，只是送达可能有延迟。
+[返回首页](../README.md) · [部署与运维](运维说明.md) · [Android 客户端](https://github.com/yoorme/df-squad-app)
 
-## 一、注册极光并创建应用（约 10 分钟，需你本人完成）
+客户端已集成极光 SDK。新赛事和新公告由服务端在发布时触发推送，临近开赛提醒由定时任务扫描。客户端另有 WorkManager 定期检查，按 15 分钟间隔调度，实际执行时间由系统决定。
 
-1. 打开 [极光官网](https://www.jiguang.cn/) 注册开发者账号（个人即可，需实名认证）。
-2. 控制台 →「创建应用」：
-   - 应用名称：随意（如「战队报名」）
-   - 应用图标：随意
-   - **Android**：包名填 `com.yoorme.squadsignup`（必须与 App 一致）
-3. 创建完成后，在应用详情页「应用信息」里拿到两串值：
-   - **AppKey**
-   - **Master Secret**（点「查看」获取）
+## 1. 核对客户端
 
-> 一个极光应用即可同时服务 MMR / YFD 两个战队站点（设备绑定各自站点的账号，互不干扰）。
+在极光控制台核对应用包名，当前客户端使用 `com.yoorme.squadsignup`。自建实例需要确保客户端的 AppKey 与服务端使用的极光应用一致。
 
-## 二、服务端配置（我来做或照此执行）
+- [AndroidManifest.xml](https://github.com/yoorme/df-squad-app/blob/main/app/src/main/AndroidManifest.xml) 声明 `JPUSH_APPKEY`。
+- [PushManager.kt](https://github.com/yoorme/df-squad-app/blob/main/app/src/main/java/com/yoorme/squadsignup/notify/PushManager.kt) 初始化 SDK 并获取设备注册 ID。
+- 登录后客户端通过 [设备接口](../src/app/api/me/devices/route.ts) 上报注册 ID。定期检查会尝试补报，退出登录时客户端尝试解绑。
 
-在服务器上为两个实例的 `.env` 追加极光配置并重启服务：
+## 2. 配置服务端
 
-```bash
-# /opt/squad-signup/.env（MMR）与 /opt/squad-signup/instances/shuishangyue/.env（YFD）
-JPUSH_APPKEY='你的AppKey'
-JPUSH_MASTER_SECRET='你的MasterSecret'
+在对应实例的运行环境设置以下变量，并重启该实例。使用 Compose 时，请确认变量已传入应用容器。
 
-systemctl restart squad-signup squad-signup-shuishangyue
-```
+| 变量 | 作用 |
+| --- | --- |
+| `JPUSH_APPKEY` | 与 Android 客户端匹配的应用标识 |
+| `JPUSH_MASTER_SECRET` | 服务端调用极光接口的凭据，只放在服务端 |
+| `CRON_SECRET` | 调度器调用提醒扫描接口时使用的独立密钥 |
 
-服务端已内置：
-- `lib/push.ts` 极光 REST 客户端（分批发送、失败降级、未配置时静默跳过）
-- 创建赛事 → 推送「新比赛发布」
-- 发布公告 → 推送「新公告」
-- systemd timer 每分钟扫描「已报名比赛临近」并按每人设置的提前量推送（PushLog 去重，不重发）
+[推送模块](../src/lib/push.ts) 在缺少极光凭据时跳过远程发送。不要把 Master Secret、调度密钥或真实设备 ID 放入源码、截图或公开日志。
 
-## 三、App 端集成
+## 3. 调度开赛提醒
 
-App 代码已预留接入点（`SquadApp.onCreate` 中的 `PushManager.init`）：
+配置定时任务每分钟向本站的 `GET /api/notifications/tick` 发送请求，在 `x-cron-secret` 请求头中传入 `CRON_SECRET`。已有定时器时先检查运行状态，避免重复配置。
 
-1. 在极光控制台下载 Android SDK（或使用极光私有 Maven）。
-2. `app/build.gradle.kts` 添加极光依赖，并在 `AndroidManifest.xml` 中配置 AppKey 元数据。
-3. 在 `SquadApp.onCreate()` 调用 `JPushInterface.setDebugMode(false)` + `JPushInterface.init(this)`。
-4. App 登录后调用 `POST /api/me/devices` 上报极光 `registration_id`（接口已就绪），
-   退出登录时调用 DELETE 解绑——把这两处接上极光的 `JPushInterface.getRegistrationID(context)` 即可。
+[扫描任务](../src/app/api/notifications/tick/route.ts) 会处理过期赛事、检查已报名队员的提醒时间并记录去重信息。即使未配置极光凭据，扫描也可能写入记录。检查服务是否可用时请访问 `/login`。
 
-完成上述步骤后，通知链路为：
+## 4. 分段验证
 
-```
-管理员创建比赛 ──→ 服务端 JPush REST ──→ 极光服务器 ──→ 各手机厂商通道 ──→ 队员收到系统通知
-```
-
-## 四、验证
-
-1. 极光控制台 → 应用 →「推送测试」：填入设备的 registration_id 发一条测试通知。
-2. 手机收到即说明厂商通道可用。
-3. 在网站上创建一场几分钟后的比赛，确认报名者手机能在预期时间收到提醒。
+1. 用测试设备登录隔离测试站点，在「我的 → 通知设置」开启对应通知，并允许系统通知。
+2. 在极光控制台对该设备做单设备测试。若设备未收到，先检查应用标识、注册状态和系统通知权限。
+3. 在测试站点发布公告，验证服务端发送与点击跳转。再用已报名的测试账号验证开赛提醒，检查定时器日志。
+4. 分别验证前台、后台及进程退出后的表现。厂商通道需要在对应机型上单独确认。
