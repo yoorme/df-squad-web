@@ -35,7 +35,7 @@ export default function MembersPage() {
         actions={
           <div className="member-search">
             <MaterialIcon name="search" size={22}/>
-            <input type="search" name="q" placeholder="搜索昵称、能力、职责或干员" aria-label="搜索昵称、能力、职责或干员"
+            <input type="search" name="q" placeholder="搜索昵称、职责、能力或擅长干员" aria-label="搜索昵称、职责、能力或擅长干员"
               value={keyword} autoComplete="off" onChange={e => search(e.target.value)}/>
             {keyword && <button className="md-icon-btn" aria-label="清除搜索" onClick={() => search("")}>
               <MaterialIcon name="close" size={20}/></button>}

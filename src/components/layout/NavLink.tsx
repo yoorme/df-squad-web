@@ -5,6 +5,7 @@ import { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
+import { DelayedFeedback } from "@/components/ui/StateView";
 
 // ============ M3 导航项（navigation rail / navigation bar 共用） ============
 // 活动指示器（胶囊）由外层容器的 CSS 控制：
@@ -48,7 +49,6 @@ export function NavLink({ href, label, icon, badge, variant }: NavLinkProps) {
     >
       <span className="nav-icon">
         {icon}
-        <PendingDot />
         {!!badge && badge > 0 && (
           <span className="md-badge-count" aria-label={`${badge} 条未读`}>
             {badge > 99 ? "99+" : badge}
@@ -61,16 +61,12 @@ export function NavLink({ href, label, icon, badge, variant }: NavLinkProps) {
   );
 }
 
-// 导航项内的小转圈（必须位于 <Link> 内部才能读到 pending 状态）
-function PendingDot() {
-  const { pending } = useLinkStatus();
-  if (!pending) return null;
-  return <span className="md-nav-pending" aria-hidden />;
-}
-
 // 顶部 M3 线性进度条；Portal 到 body 以免受祖先 transform/filter 影响
 function NavProgressBar() {
   const { pending } = useLinkStatus();
   if (!pending || typeof document === "undefined") return null;
-  return createPortal(<div className="md-linear-progress" aria-hidden />, document.body);
+  return createPortal(
+    <DelayedFeedback><div className="md-linear-progress" aria-hidden /></DelayedFeedback>,
+    document.body,
+  );
 }

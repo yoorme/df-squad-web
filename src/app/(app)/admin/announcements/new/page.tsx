@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { BackLink } from "@/components/ui/BackLink";
 import { PhotoDialog } from "@/components/ui/PhotoDialog";
@@ -32,6 +32,9 @@ export default function AnnouncementEditorPage() {
   const toast = useToast();
 
   const isEdit = !!params.id;
+  const search = useSearchParams();
+  const fromFeed = !isEdit && search.get("from") === "announcements";
+  const returnTo = fromFeed ? "/announcements" : "/admin/announcements";
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [images, setImages] = useState<ImageItem[]>([]);
@@ -161,7 +164,7 @@ export default function AnnouncementEditorPage() {
       setSaving(false);
       if (data.ok) {
         toast("发布成功", "success");
-        router.push("/admin/announcements");
+        router.push(returnTo);
       } else {
         toast(data.error || "发布失败", "error");
       }
@@ -180,7 +183,7 @@ export default function AnnouncementEditorPage() {
 
   return (
     <div style={{ maxWidth: 880, margin: "0 auto" }}>
-      <div style={{ marginBottom: 12 }}><BackLink href="/admin/announcements" label="返回公告管理" /></div>
+      <div style={{ marginBottom: 12 }}><BackLink href={returnTo} label={fromFeed ? "返回公告" : "返回公告管理"} /></div>
 
       <h1 style={{ fontSize: 24, fontWeight: 600, marginBottom: 24 }}>{isEdit ? "编辑公告" : "发布公告"}</h1>
 
@@ -349,7 +352,7 @@ export default function AnnouncementEditorPage() {
 
         {/* 操作按钮 */}
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-          <Link href="/admin/announcements" className="md-btn">取消</Link>
+          <Link href={returnTo} className="md-btn">取消</Link>
           <button className="md-btn md-btn-filled" onClick={handleSave} disabled={saving}>
             {saving ? "保存中..." : isEdit ? "保存修改" : "发布公告"}
           </button>

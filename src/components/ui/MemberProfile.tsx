@@ -23,9 +23,8 @@ export function Identity({ member, heading = false }: { member: Profile; heading
 
 export function MemberAttributes({ member, full = false }: { member: Profile; full?: boolean }) {
   const groups: [string, Entry[]][] = [
-    ["步兵", member.abilities.filter(a => a.category === "INFANTRY")],
-    ["载具", member.abilities.filter(a => a.category === "VEHICLE")],
     ["职责", member.duties.filter(d => d.name !== "无")],
+    ["能力", member.abilities],
     ["擅长干员", member.operators ?? []],
   ];
   return <dl className="member-attributes">

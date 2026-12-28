@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { MaterialIcon } from "@/components/icons/MaterialIcon";
 
 // 统一的状态展示组件：加载中 / 加载失败（可重试） / 空数据 / 骨架屏
@@ -18,13 +18,24 @@ const baseStyle: CSSProperties = {
   textAlign: "center",
 };
 
-/** M3 circular progress indicator + 文案 */
+// 仅延迟等待提示。数据就绪时立即展示，卸载时清除尚未到期的计时器。
+export function DelayedFeedback({ children }: { children: ReactNode }) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(true), 300);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return visible ? children : null;
+}
+
 export function Loading({ text = "加载中…" }: { text?: string }) {
   return (
-    <div style={baseStyle} role="status" aria-live="polite">
-      <span className="md-spinner" aria-hidden />
-      <span>{text}</span>
-    </div>
+    <DelayedFeedback>
+      <div style={baseStyle} className="md-feedback" role="status" aria-live="polite">
+        <span className="md-linear-progress" aria-hidden />
+        <span>{text}</span>
+      </div>
+    </DelayedFeedback>
   );
 }
 
@@ -88,8 +99,13 @@ function SkeletonLine({
 
 /** 列表卡片骨架（公告/赛事/成员列表通用） */
 export function SkeletonList({ count = 4 }: { count?: number }) {
+  return <DelayedFeedback><ListPlaceholder count={count}/></DelayedFeedback>;
+}
+
+function ListPlaceholder({ count }: { count: number }) {
   return (
     <div
+      className="md-feedback"
       style={{ display: "flex", flexDirection: "column", gap: 12 }}
       role="status"
       aria-live="polite"
@@ -111,8 +127,13 @@ export function SkeletonList({ count = 4 }: { count?: number }) {
 
 /** 详情页骨架：头部卡片 + 内容块 */
 export function SkeletonDetail() {
+  return <DelayedFeedback><DetailPlaceholder/></DelayedFeedback>;
+}
+
+function DetailPlaceholder() {
   return (
     <div
+      className="md-feedback"
       style={{ display: "flex", flexDirection: "column", gap: 16 }}
       role="status"
       aria-live="polite"

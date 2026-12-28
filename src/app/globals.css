@@ -873,6 +873,14 @@ button.md-chip.md-chip-selected:hover {
   background: color-mix(in srgb, var(--md-sys-color-primary) 24%, transparent);
   pointer-events: none;
 }
+.md-feedback .md-linear-progress {
+  position: relative;
+  width: min(144px, 100%);
+  z-index: auto;
+  border-radius: 4px;
+}
+.md-feedback, .md-empty { animation: md-feedback-in 180ms ease-out; }
+@keyframes md-feedback-in { from { opacity: 0; } }
 .md-linear-progress::before,
 .md-linear-progress::after {
   content: "";

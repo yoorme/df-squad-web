@@ -2,7 +2,7 @@
 
 import { ViewTransition } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useSWR from "swr";
 import { withPageCache } from "@/components/ui/PageCache";
@@ -38,13 +38,12 @@ const FILTERS = [
 ];
 
 // 公告页默认把公告与进行中的时间统计放在同一列表中（时间统计用相同卡片接在公告下）；
-// 页内「时间统计」按钮可切换为只看时间统计，再点恢复。
+// 页内筛选只更新查询参数，保留同页的 SWR 缓存。
 export default withPageCache(AnnouncementsPage);
 
 function AnnouncementsPage() {
   const { data: session, status } = useSession();
   const isAdmin = session?.user?.role === "ADMIN";
-  const router = useRouter();
   const search = useSearchParams();
   const onlyPolls = search.get("polls") === "1";
   const { data, error, isLoading, mutate, filter, setFilter, pager } =
@@ -67,26 +66,30 @@ function AnnouncementsPage() {
     const params = new URLSearchParams(search.toString());
     if (onlyPolls) params.delete("polls");
     else params.set("polls", "1");
-    const qs = params.toString();
-    router.replace(qs ? "/announcements?" + qs : "/announcements", { scroll: true });
+    window.history.replaceState(null, "", "/announcements" + (params.size ? "?" + params : ""));
+    window.scrollTo(0, 0);
   }
 
   const toggle = (
-    <button type="button" className={onlyPolls ? "md-btn md-btn-filled" : "md-btn md-btn-text"}
-      aria-pressed={onlyPolls} title={onlyPolls ? "恢复显示公告和时间统计" : "只显示时间统计"}
+    <button type="button" className={onlyPolls ? "md-btn md-btn-filled" : "md-btn md-btn-outlined"}
+      aria-pressed={onlyPolls} title={onlyPolls ? "恢复显示公告和时间统计" : "仅显示时间统计"}
       onClick={togglePolls}>
-      <MaterialIcon name="schedule" size={19}/>时间统计
+      <MaterialIcon name="schedule" size={19}/>仅显示时间统计
     </button>
   );
 
   const emptyAnnouncements = !isLoading && !error && (!items || items.length === 0);
   const showEmpty = emptyAnnouncements && !pollsPending && !polls.error && pollItems.length === 0;
+  const canPublish = isAdmin && (onlyPolls
+    ? !["true", "archived"].includes(search.get("pollStatus") ?? "")
+    : filter !== "archived");
 
   return (
-    <div className={onlyPolls ? "md-feed" : "md-feed md-announcement-feed"}>
+    <div className="md-feed md-announcement-feed">
       <PageHeader
-        title={onlyPolls ? "时间统计" : "战队公告"}
+        title="战队公告"
         actions={<>
+          {toggle}
           {!onlyPolls && isAdmin && (
             <SegmentedFilter
               options={FILTERS}
@@ -95,19 +98,25 @@ function AnnouncementsPage() {
               ariaLabel="公告筛选"
             />
           )}
-          {toggle}
-          {isAdmin && (
-            <Link href={"/events/polls/new?" + pollLinks} className="md-btn md-btn-filled" transitionTypes={["nav-forward"]}>
-              <MaterialIcon name="add" size={20}/>发起时间统计
-            </Link>
-          )}
         </>}
       />
+      {canPublish && (
+        <div className="announcement-actions">
+          {!onlyPolls && (
+            <Link href="/admin/announcements/new?from=announcements" className="md-fab md-fab-extended" transitionTypes={["nav-forward"]}>
+              <MaterialIcon name="add" size={22}/>发布公告
+            </Link>
+          )}
+          <Link href={"/events/polls/new?" + pollLinks} className="md-fab md-fab-extended" transitionTypes={["nav-forward"]}>
+            <MaterialIcon name="add" size={22}/>发布时间统计
+          </Link>
+        </div>
+      )}
 
       {status === "loading" ? <SkeletonList count={3}/> : onlyPolls ? <PollFeed isAdmin={isAdmin}/> : (
         <>
           {isLoading && !items ? (
-            <SkeletonList count={4} />
+            pollItems.length === 0 ? <SkeletonList count={4} /> : null
           ) : error && !items ? (
             <ErrorState message={error.message || "加载失败"} onRetry={() => mutate()} />
           ) : items && items.length > 0 ? (
